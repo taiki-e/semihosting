@@ -12,9 +12,15 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
-- Add `experimental::env::args_in`, which reads the arguments into a buffer provided by the caller. Unlike `args`, it never copies the buffer, so the peak stack use is the buffer rather than twice it.
+- Add `experimental::env::args_in`, which reads arguments directly into a caller-provided buffer. This can reduce stack usage compared to `args`, especially for large buffers. ([#36](https://github.com/taiki-e/semihosting/pull/36), thanks @CordlessCoder)
 
-- On MIPS, `experimental::env::{args, args_in}` now preserve UHI argv entries verbatim. Pass each argument separately instead of packing a command line into one entry.
+- Fix `experimental::env::{args, args_in}` bug with OpenOCD and Renode. ([#34](https://github.com/taiki-e/semihosting/pull/34), thanks @jakobjung10)
+
+- On MIPS, `experimental::env::{args, args_in}` now preserve UHI argv entries verbatim. Pass each argument separately instead of packing a command line into one entry. ([75b401c](https://github.com/taiki-e/semihosting/commit/75b401ce65c9ac6fa699335b50b3367a50ffa16c))
+
+- Improve `-C target-feature` handling on stable and old nightly. ([25f2500](https://github.com/taiki-e/semihosting/commit/25f250003629986f8df5b81850bca45f5b7bc6ac), [aed3ccc](https://github.com/taiki-e/semihosting/commit/aed3ccc5017894fa044bfc2d513852f336e7fe9b))
+
+- Improve compile-time detection of arm target features on stable. ([aed3ccc](https://github.com/taiki-e/semihosting/commit/aed3ccc5017894fa044bfc2d513852f336e7fe9b))
 
 ## [0.1.25] - 2026-03-08
 

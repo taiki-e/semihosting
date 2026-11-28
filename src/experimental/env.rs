@@ -45,13 +45,10 @@ pub struct ArgsIn<'a>(sys::ArgsBytesRef<'a>);
 /// Returns the arguments that this program was started with, reading them into
 /// `buf`.
 ///
-/// The caller chooses the size of the buffer and where it lives, and the buffer
-/// is never copied.
-///
-/// [`args`] owns its buffer instead. Returning it by value copies it out of the
-/// frame the semihosting call filled, so the peak stack use is twice the buffer
-/// size. Prefer this function where that matters: a buffer in a `static` keeps
-/// the arguments off the stack entirely.
+/// Unlike [`args`], the returned iterator borrows the argument bytes from `buf`
+/// instead of returning the buffer by value. This can reduce stack usage,
+/// especially for large buffers. Using static storage for `buf` keeps the
+/// buffer itself off the stack.
 ///
 /// # Examples
 ///

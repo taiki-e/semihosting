@@ -22,9 +22,6 @@ impl<const BUF_SIZE: usize> ArgsBytes<BUF_SIZE> {
 }
 
 /// Arguments read into a buffer owned by the caller.
-///
-/// Unlike [`ArgsBytes`], this never copies the buffer, so the peak stack use is
-/// the buffer itself rather than twice it.
 pub(crate) struct ArgsBytesRef<'a> {
     buf: &'a [u8],
     next: Cell<usize>,

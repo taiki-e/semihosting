@@ -54,6 +54,7 @@ rdev
 RDONLY
 RDWR
 readc
+Renode
 rustfilt
 sdbbp
 Seekable
