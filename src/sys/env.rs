@@ -44,6 +44,7 @@ pub(crate) struct ArgsBytesRef<'a> {
     next_fn: for<'b> fn(&'b [u8], &Cell<usize>) -> Option<&'b [u8]>,
 }
 
+#[inline]
 pub(crate) fn next_from_cmdline<'a>(buf: &'a [u8], next: &Cell<usize>) -> Option<&'a [u8]> {
     // Implementations disagree on whether the length reported by SYS_GET_CMDLINE
     // covers the trailing nul. The command line is nul-terminated either way, so
@@ -98,6 +99,7 @@ pub(crate) fn next_from_cmdline<'a>(buf: &'a [u8], next: &Cell<usize>) -> Option
     target_arch = "mips64r6",
 ))]
 #[cfg_attr(test, allow(dead_code))] // TODO(env): unit test
+#[inline]
 fn next_from_args<'a>(buf: &'a [u8], next: &Cell<usize>) -> Option<&'a [u8]> {
     if next.get() >= buf.len() {
         return None;
