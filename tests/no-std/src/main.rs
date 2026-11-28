@@ -329,6 +329,12 @@ fn run() {
         #[allow(single_use_lifetimes)]
         fn check_args<'a>(mut args: impl Iterator<Item = Result<&'a str, str::Utf8Error>>) {
             let program = args.next().unwrap().unwrap();
+            #[cfg(mips)]
+            if mips_argc() == 1 {
+                assert_eq!(program, "one, 'argument'");
+                assert_eq!(args.next(), None);
+                return;
+            }
             assert!(program.ends_with(EXPECTED_BIN_PATH));
             assert_eq!(args.next().unwrap().unwrap(), "a");
             assert_eq!(args.next().unwrap().unwrap(), "");

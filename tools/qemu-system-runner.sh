@@ -20,7 +20,14 @@ args=(
 semihosting_args=("$@")
 
 semi_config='enable=on'
-if [[ -n "${QEMU_SYSTEM_RUNNER_ARG_SPACES_SEPARATED:-}" ]]; then
+if [[ "${target}" == mips* ]]; then
+  # UHI exposes each argv entry separately; quotes are data, not delimiters.
+  semihosting_args[0]="${QEMU_SYSTEM_RUNNER_ARG0-${bin}}"
+  for arg in "${semihosting_args[@]}"; do
+    # A literal comma in a QemuOpts value is escaped by doubling it.
+    semi_config+=",arg=${arg//,/,,}"
+  done
+elif [[ -n "${QEMU_SYSTEM_RUNNER_ARG_SPACES_SEPARATED:-}" ]]; then
   for arg in "${semihosting_args[@]}"; do
     if [[ "${arg}" == *' '* ]] || [[ "${arg}" == *$'\t'* ]]; then
       semi_config+=",arg='${arg}'"

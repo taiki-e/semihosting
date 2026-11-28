@@ -315,12 +315,19 @@ run() {
     RUSTFLAGS="${target_rustflags}" \
       x_cargo "${args[@]}" ${build_std[@]+"${build_std[@]}"} --release "$@" -- "${test_args[@]}" <<<"stdin"
 
-    QEMU_SYSTEM_RUNNER_ARG_SPACES_SEPARATED=1 \
-      RUSTFLAGS="${target_rustflags}" \
-      x_cargo "${args[@]}" ${build_std[@]+"${build_std[@]}"} "$@" -- "${test_args[@]}" <<<"stdin"
-    QEMU_SYSTEM_RUNNER_ARG_SPACES_SEPARATED=1 \
-      RUSTFLAGS="${target_rustflags}" \
-      x_cargo "${args[@]}" ${build_std[@]+"${build_std[@]}"} --release "$@" -- "${test_args[@]}" <<<"stdin"
+    if [[ "${target}" == mips* ]]; then
+      # Exercise UHI with just argv[0], including literal quotes, a comma, and a space.
+      QEMU_SYSTEM_RUNNER_ARG0="one, 'argument'" \
+        RUSTFLAGS="${target_rustflags}" \
+        x_cargo "${args[@]}" ${build_std[@]+"${build_std[@]}"} "$@" <<<"stdin"
+    else
+      QEMU_SYSTEM_RUNNER_ARG_SPACES_SEPARATED=1 \
+        RUSTFLAGS="${target_rustflags}" \
+        x_cargo "${args[@]}" ${build_std[@]+"${build_std[@]}"} "$@" -- "${test_args[@]}" <<<"stdin"
+      QEMU_SYSTEM_RUNNER_ARG_SPACES_SEPARATED=1 \
+        RUSTFLAGS="${target_rustflags}" \
+        x_cargo "${args[@]}" ${build_std[@]+"${build_std[@]}"} --release "$@" -- "${test_args[@]}" <<<"stdin"
+    fi
 
     case "${target}" in
       arm64* | thumbv6m* | thumbv7m* | thumbv7em* | thumbv8m*) ;;

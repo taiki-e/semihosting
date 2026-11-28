@@ -11,13 +11,6 @@ pub(crate) struct ArgsBytes<const BUF_SIZE: usize> {
     buf: [MaybeUninit<u8>; BUF_SIZE],
     next: Cell<usize>,
     size: usize,
-    #[cfg(any(
-        target_arch = "mips",
-        target_arch = "mips32r6",
-        target_arch = "mips64",
-        target_arch = "mips64r6",
-    ))]
-    next_fn: for<'a> fn(&'a [u8], &Cell<usize>) -> Option<&'a [u8]>,
 }
 
 impl<const BUF_SIZE: usize> ArgsBytes<BUF_SIZE> {
@@ -35,17 +28,20 @@ impl<const BUF_SIZE: usize> ArgsBytes<BUF_SIZE> {
 pub(crate) struct ArgsBytesRef<'a> {
     buf: &'a [u8],
     next: Cell<usize>,
-    #[cfg(any(
-        target_arch = "mips",
-        target_arch = "mips32r6",
-        target_arch = "mips64",
-        target_arch = "mips64r6",
-    ))]
-    next_fn: for<'b> fn(&'b [u8], &Cell<usize>) -> Option<&'b [u8]>,
 }
 
+#[cfg(any(
+    test,
+    target_arch = "aarch64",
+    target_arch = "arm",
+    target_arch = "riscv32",
+    target_arch = "riscv64",
+    target_arch = "loongarch32",
+    target_arch = "loongarch64",
+    all(target_arch = "xtensa", feature = "openocd-semihosting"),
+))]
 #[inline]
-pub(crate) fn next_from_cmdline<'a>(buf: &'a [u8], next: &Cell<usize>) -> Option<&'a [u8]> {
+fn next_from_cmdline<'a>(buf: &'a [u8], next: &Cell<usize>) -> Option<&'a [u8]> {
     // Implementations disagree on whether the length reported by SYS_GET_CMDLINE
     // covers the trailing nul. The command line is nul-terminated either way, so
     // strip the terminator when covered.
@@ -98,33 +94,14 @@ pub(crate) fn next_from_cmdline<'a>(buf: &'a [u8], next: &Cell<usize>) -> Option
     target_arch = "mips64",
     target_arch = "mips64r6",
 ))]
-#[cfg_attr(test, allow(dead_code))] // TODO(env): unit test
 #[inline]
 fn next_from_args<'a>(buf: &'a [u8], next: &Cell<usize>) -> Option<&'a [u8]> {
-    if next.get() >= buf.len() {
-        return None;
-    }
     let start = next.get();
-    let mut end = None;
-    while next.get() < buf.len() {
-        let b = buf[next.get()];
-        if b == NUL {
-            end = Some(next.get());
-            next.set(next.get() + 1);
-            break;
-        }
-        next.set(next.get() + 1);
-    }
-    let end = end.unwrap_or_else(|| next.get());
-    let last = end.saturating_sub(1);
-    if start != last {
-        let start_b = buf[start];
-        let last_b = buf[last];
-        if start_b == b'"' && last_b == b'"' || start_b == b'\'' && last_b == b'\'' {
-            return Some(&buf[start + 1..last]);
-        }
-    }
-    Some(&buf[start..end])
+    let rest = &buf[start..];
+    // UHI_ARGN writes one NUL-terminated argv entry, not a command line.
+    let len = rest.iter().position(|&b| b == NUL)?;
+    next.set(start + len + 1);
+    Some(&rest[..len])
 }
 
 cfg_sel!({
@@ -165,9 +142,8 @@ cfg_sel!({
     {
         use crate::sys::mips::{mips_argc, mips_argn, mips_argnlen};
 
-        /// Reads every argument into `buf`, returning the argument count and the
-        /// number of bytes written.
-        fn read_args(buf: &mut [MaybeUninit<u8>]) -> io::Result<(usize, usize)> {
+        /// Reads each NUL-terminated argv entry into `buf` and returns the number of bytes written.
+        fn read_args(buf: &mut [MaybeUninit<u8>]) -> io::Result<usize> {
             let argc = mips_argc();
             let mut start: usize = 0;
             for i in 0..argc {
@@ -180,35 +156,26 @@ cfg_sel!({
                 unsafe { mips_argn(i, buf.as_mut_ptr().add(start).cast::<u8>())? }
                 start += len;
             }
-            Ok((argc, start))
+            Ok(start)
         }
         pub(crate) fn args_bytes<const BUF_SIZE: usize>() -> io::Result<ArgsBytes<BUF_SIZE>> {
             let mut buf = ArgsBytes::<BUF_SIZE>::UNINIT_BUF;
-            let (argc, size) = read_args(&mut buf)?;
-            Ok(ArgsBytes {
-                buf,
-                next: Cell::new(0),
-                size,
-                next_fn: if argc == 1 { next_from_cmdline } else { next_from_args },
-            })
+            let size = read_args(&mut buf)?;
+            Ok(ArgsBytes { buf, next: Cell::new(0), size })
         }
         pub(crate) fn args_bytes_in(buf: &mut [MaybeUninit<u8>]) -> io::Result<ArgsBytesRef<'_>> {
-            let (argc, size) = read_args(buf)?;
+            let size = read_args(buf)?;
             // SAFETY: read_args initialized buf[..size].
             let buf = unsafe { slice_assume_init_ref(buf.get_unchecked(..size)) };
-            Ok(ArgsBytesRef {
-                buf,
-                next: Cell::new(0),
-                next_fn: if argc == 1 { next_from_cmdline } else { next_from_args },
-            })
+            Ok(ArgsBytesRef { buf, next: Cell::new(0) })
         }
         #[inline]
         pub(crate) fn next<const BUF_SIZE: usize>(args: &ArgsBytes<BUF_SIZE>) -> Option<&[u8]> {
-            (args.next_fn)(args.init(), &args.next)
+            next_from_args(args.init(), &args.next)
         }
         #[inline]
         pub(crate) fn next_ref<'a>(args: &ArgsBytesRef<'a>) -> Option<&'a [u8]> {
-            (args.next_fn)(args.buf, &args.next)
+            next_from_args(args.buf, &args.next)
         }
     }
     #[cfg(else)]
@@ -231,6 +198,22 @@ cfg_sel!({
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_next_from_args() {
+        fn check(buf: &[u8], expected: &[&[u8]]) {
+            let next = Cell::new(0);
+            for &arg in expected {
+                assert_eq!(next_from_args(buf, &next), Some(arg));
+            }
+            assert_eq!(next_from_args(buf, &next), None);
+        }
+        check(b"", &[]);
+        check(b"\0", &[b""]);
+        check(b"a b\0", &[b"a b"]);
+        check(b"'a b'\0", &[b"'a b'"]);
+        check(b"prog\0\0\"x\"\0a\tb\0\0", &[b"prog", b"", b"\"x\"", b"a\tb", b""]);
+    }
 
     #[test]
     fn test_next_from_cmdline_length_excludes_nul() {
