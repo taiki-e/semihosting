@@ -176,3 +176,56 @@ jobs:
         if: startsWith(matrix.os, 'ubuntu') || matrix.os == ''
       - run: cargo +esp build --target xtensa-esp32-none-elf -Z build-std=core,alloc --features "${TEST_FEATURES},openocd-semihosting"
         if: matrix.rust == 'stable' && (startsWith(matrix.os, 'ubuntu') || matrix.os == '')
+
+  semihosting-hosts:
+    name: ${{ matrix.host }} (${{ matrix.target }})
+    needs: tidy
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - host: renode
+            target: armv7a-none-eabi
+          - host: spike-openocd
+            target: riscv32imac-unknown-none-elf
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TARGET: ${{ matrix.target }}
+      GUEST_ELF: tests/semihosting-hosts/target/${{ matrix.target }}/release/semihosting-hosts
+    steps:
+      - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
+      - uses: taiki-e/install-action@76c2e6406e52637deed7160d77bded76bd83e06e # v2.87.14
+        with:
+          tool: rust@stable
+          fallback: none
+      - run: rustup target add "${TARGET}"
+      - run: cargo build --manifest-path tests/semihosting-hosts/Cargo.toml --release --target "${TARGET}"
+      - name: Install Renode
+        if: matrix.host == 'renode'
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --proto '=https' -fsSL --retry 5 -o renode.tar.gz https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux-portable.tar.gz
+          echo 'ac94177678f0ad8f76f0a95bb1b8ad666b448d9a71545b1a06c80b3a847f8d9c  renode.tar.gz' | sha256sum -c -
+          tar -xzf renode.tar.gz
+          printf '%s\n' "${RUNNER_TEMP}/renode_1.17.1-portable" >>"${GITHUB_PATH}"
+      - name: Install Spike and OpenOCD
+        if: matrix.host == 'spike-openocd'
+        working-directory: ${{ runner.temp }}
+        run: |
+          sudo apt-get -o Acquire::Retries=5 -qq update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends device-tree-compiler openocd
+          openocd --version 2>&1 | grep -E '^Open On-Chip Debugger 0\.12\.'
+          curl --proto '=https' -fsSL --retry 5 -o spike.pkg.tar.zst https://archive.archlinux.org/packages/s/spike/spike-1.1.0-6-x86_64.pkg.tar.zst
+          echo '37e0e8b82861c705c3047ee9938ca35922dd4158e9242ce5f07ca52ce9aa8a1a  spike.pkg.tar.zst' | sha256sum -c -
+          tar --zstd -xf spike.pkg.tar.zst usr/bin/spike
+          printf '%s\n' "${RUNNER_TEMP}/usr/bin" >>"${GITHUB_PATH}"
+      - if: matrix.host == 'renode'
+        run: tools/renode-runner.sh "${GUEST_ELF}"
+      - if: matrix.host == 'spike-openocd'
+        # Spike 1.1.0 listens on all interfaces. Give it only loopback, then drop privileges.
+        run: |
+          sudo unshare --net -- bash -ec '
+            ip link set lo up
+            exec runuser -u "${SUDO_USER}" -- env PATH="$1" tools/spike-openocd-runner.sh "$2"
+          ' bash "${PATH}" "${GUEST_ELF}"

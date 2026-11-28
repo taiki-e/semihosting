@@ -1,0 +1,10 @@
+[package]
+name = "semihosting-hosts"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+semihosting = { path = "../..", features = ["args", "panic-handler"] }
+
+[workspace]

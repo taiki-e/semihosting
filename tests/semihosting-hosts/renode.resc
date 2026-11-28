@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+mach create
+machine LoadPlatformDescriptionFromString """
+cpu: CPU.ARMv7A @ sysbus
+    cpuType: "cortex-a15"
+ram: Memory.MappedMemory @ sysbus 0x0
+    size: 0x100000
+semihosting: CPU.SemihostingHandler @ cpu
+console: UART.SemihostingUart @ semihosting .InputOutputError
+"""
+sysbus.cpu.semihosting.console CreateFileBackend $ORIGIN/uart.log
+sysbus LoadELF $ORIGIN/guest.elf
+sysbus.cpu.semihosting ProgramName "p"
+sysbus.cpu.semihosting ProgramArguments "'a b'"
+emulation RunFor "0.1"
+quit

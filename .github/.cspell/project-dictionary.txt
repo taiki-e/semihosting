@@ -3,6 +3,7 @@ argn
 argnlen
 ASXE
 balign
+bitbang
 bkpt
 blksize
 CENTI
@@ -11,6 +12,7 @@ CMDLINE
 CREAT
 csrwr
 dbcl
+defsym
 demangle
 discontiguous
 ebreak
@@ -22,6 +24,7 @@ heapinfo
 IFCHR
 Ireason
 IRGRP
+irlen
 IROTH
 IRUSR
 IRWXG
@@ -36,8 +39,10 @@ IWUSR
 IXGRP
 IXOTH
 IXUSR
+JTAG
 Larm
 lseek
+newtap
 nlink
 noat
 nondecreasing
@@ -55,6 +60,8 @@ RDONLY
 RDWR
 readc
 Renode
+resc
+runuser
 rustfilt
 sdbbp
 Seekable
@@ -62,9 +69,11 @@ simcall
 slli
 srai
 subarch
+sysbus
 syscall
 Tensilica
 tickfreq
+UART
 unseekable
 urandom
 versatilepb

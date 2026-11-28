@@ -84,6 +84,8 @@ The following targets have been tested on CI. (qemu-system has been tested on Li
 \[3] Requires Rust 1.91+.<br>
 \[4] Requires nightly due to `#![feature(asm_experimental_arch)]`.<br>
 
+CI also tests command-line arguments and guest exit with two non-QEMU semihosting implementations: Renode on a Cortex-A15 (`armv7a-none-eabi`) and OpenOCD 0.12.x attached to Spike over virtual JTAG (`riscv32imac-unknown-none-elf`).
+
 ## Optional features
 
 All features are disabled by default.
