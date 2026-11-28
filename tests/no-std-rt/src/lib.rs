@@ -90,7 +90,7 @@ cfg_sel!({
         #[no_mangle]
         #[link_section = ".text._start_arguments"]
         pub static BOOT_CORE_ID: u64 = 0;
-        core::arch::global_asm!(include_str!("../raspi/boot.s"));
+        core::arch::global_asm!(include_str!("aarch64.s"));
     }
     #[cfg(else)]
     {

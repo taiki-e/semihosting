@@ -14,7 +14,6 @@ use self::version::rustc_version;
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=raspi");
     println!(
         "cargo:rustc-check-cfg=cfg(arm_m,arm_ar,arm_v6,arm_v8r,arm_hard_float,semihosting_no_asm)"
     );
@@ -38,7 +37,7 @@ fn setup_for_qemu_system(manifest_dir: &Path) {
 
     match target_arch {
         "aarch64" => {
-            fs::copy(manifest_dir.join("raspi/kernel.ld"), out_dir.join("link.x")).unwrap();
+            fs::copy(manifest_dir.join("aarch64.ld"), out_dir.join("link.x")).unwrap();
             check_link("link.x");
         }
         "arm" => {
