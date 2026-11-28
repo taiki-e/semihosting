@@ -326,22 +326,18 @@ fn run() {
             // }
             // println!("sys_get_cmdline_uninit time: {:?}", now.elapsed());
         }
-        let args = env::args::<BUF_SIZE>().unwrap();
-        let program = (&args).next().unwrap().unwrap();
-        assert_eq!(&program[program.len() - EXPECTED_BIN_PATH.len()..], EXPECTED_BIN_PATH);
-        assert_eq!((&args).next().unwrap().unwrap(), "a");
-        assert_eq!((&args).next().unwrap().unwrap(), "");
-        assert_eq!((&args).next().unwrap().unwrap(), "c d");
-        assert_eq!((&args).next(), None);
-
+        #[allow(single_use_lifetimes)]
+        fn check_args<'a>(mut args: impl Iterator<Item = Result<&'a str, str::Utf8Error>>) {
+            let program = args.next().unwrap().unwrap();
+            assert!(program.ends_with(EXPECTED_BIN_PATH));
+            assert_eq!(args.next().unwrap().unwrap(), "a");
+            assert_eq!(args.next().unwrap().unwrap(), "");
+            assert_eq!(args.next().unwrap().unwrap(), "c d");
+            assert_eq!(args.next(), None);
+        }
+        check_args(&env::args::<BUF_SIZE>().unwrap());
         let mut buf = [core::mem::MaybeUninit::uninit(); BUF_SIZE];
-        let mut args = env::args_in(&mut buf).unwrap();
-        let program = args.next().unwrap().unwrap();
-        assert_eq!(&program[program.len() - EXPECTED_BIN_PATH.len()..], EXPECTED_BIN_PATH);
-        assert_eq!(args.next().unwrap().unwrap(), "a");
-        assert_eq!(args.next().unwrap().unwrap(), "");
-        assert_eq!(args.next().unwrap().unwrap(), "c d");
-        assert_eq!(args.next(), None);
+        check_args(env::args_in(&mut buf).unwrap());
         println!("ok");
     }
     #[cfg(arm_compat)]
