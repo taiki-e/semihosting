@@ -92,6 +92,14 @@ cfg_sel!({
         pub static BOOT_CORE_ID: u64 = 0;
         core::arch::global_asm!(include_str!("aarch64.s"));
     }
+    #[cfg(target_arch = "hexagon")]
+    {
+        #[doc(hidden)]
+        #[no_mangle]
+        pub unsafe fn main() -> ! {
+            unsafe { _start_rust() }
+        }
+    }
     #[cfg(else)]
     {
         #[doc(hidden)]

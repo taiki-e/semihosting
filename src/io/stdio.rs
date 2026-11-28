@@ -114,12 +114,13 @@ pub trait IsTerminal: crate::sealed::Sealed {
     /// | ------------------------------------------------------------- | ---------------- |
     /// | AArch64, Arm, RISC-V, LoongArch, Xtensa (openocd-semihosting) | [SYS_ISTTY]      |
     /// | MIPS32, MIPS64                                                | UHI_fstat        |
+    /// | Hexagon                                                       | SYS_ISTTY        |
     ///
     /// [SYS_ISTTY]: https://github.com/ARM-software/abi-aa/blob/2025Q4/semihosting/semihosting.rst#sys-istty-0x09
     ///
     /// **Disclaimer:** These semihosting calls might change over time.
     #[doc(alias = "isatty")]
-    #[doc(alias = "SYS_ISTTY")] // arm_compat
+    #[doc(alias = "SYS_ISTTY")] // arm_compat/hexagon
     fn is_terminal(&self) -> bool;
 }
 macro_rules! impl_is_terminal {

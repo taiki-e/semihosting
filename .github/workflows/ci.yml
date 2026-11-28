@@ -176,3 +176,48 @@ jobs:
         if: startsWith(matrix.os, 'ubuntu') || matrix.os == ''
       - run: cargo +esp build --target xtensa-esp32-none-elf -Z build-std=core,alloc --features "${TEST_FEATURES},openocd-semihosting"
         if: matrix.rust == 'stable' && (startsWith(matrix.os, 'ubuntu') || matrix.os == '')
+
+  no-std-hexagon:
+    needs: tidy
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
+      - uses: taiki-e/install-action@76c2e6406e52637deed7160d77bded76bd83e06e # v2.87.14
+        with:
+          tool: rust@nightly
+          fallback: none
+      - run: |
+          retry() {
+            for i in {1..10}; do
+              if "$@"; then
+                return 0
+              else
+                sleep "${i}"
+              fi
+            done
+            "$@"
+          }
+          retry sudo apt-get -o Acquire::Retries=10 -qq update
+          retry sudo apt-get -o Acquire::Retries=10 -o Dpkg::Use-Pty=0 install -y --no-install-recommends \
+            libc++1-14 \
+            libfdt1 \
+            libiscsi7 \
+            libjack0 \
+            libpulse0 \
+            libslirp0 \
+            libsndio7.0 \
+            liburing2
+          # https://github.com/quic/toolchain_for_hexagon/releases
+          llvm_version=22.1.0
+          mkdir -p -- clang-hexagon
+          retry curl --proto '=https' --tlsv1.2 -fsSL --retry 10 --retry-all-errors "https://artifacts.codelinaro.org/artifactory/codelinaro-toolchain-for-hexagon/${llvm_version}_/clang+llvm-${llvm_version}-cross-hexagon-unknown-linux-musl.tar.zst" \
+            | tar xf - --zstd --strip-components 2 -C clang-hexagon
+          sudo mv -- clang-hexagon /usr/local/clang-hexagon
+          printf '%s\n' "CARGO_TARGET_HEXAGON_UNKNOWN_NONE_ELF_LINKER=/usr/local/clang-hexagon/bin/hexagon-unknown-none-elf-clang" >>"${GITHUB_ENV}"
+          printf '%s\n' "CARGO_TARGET_HEXAGON_UNKNOWN_LINUX_MUSL_LINKER=/usr/local/clang-hexagon/bin/hexagon-unknown-linux-musl-clang" >>"${GITHUB_ENV}"
+          printf '%s\n' "HEXAGON_QEMU_BIN_DIR=/usr/local/clang-hexagon/bin" >>"${GITHUB_ENV}"
+      # Avoid needless git fetch
+      - run: sed -Ei '/^unwinding = .*/d' Cargo.toml
+        working-directory: tests/no-std
+      - run: tools/no-std.sh hexagon-unknown-none-elf
