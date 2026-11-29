@@ -65,6 +65,7 @@ subarch
 syscall
 Tensilica
 tickfreq
+Ulator
 unseekable
 urandom
 versatilepb

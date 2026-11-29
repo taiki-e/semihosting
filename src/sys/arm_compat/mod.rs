@@ -311,11 +311,35 @@ pub fn sys_flen(fd: BorrowedFd<'_>) -> io::Result<usize> {
 /// CommandLine::ptr must be valid for at least the size specified in CommandLine::size.
 #[deprecated(note = "use safer [`sys_get_cmdline_uninit`] instead", since = "0.1.23")] // TODO(semver): Remove
 pub unsafe fn sys_get_cmdline(cmdline: &mut CommandLine) -> io::Result<()> {
-    let len = cmdline.size;
+    // SAFETY: the caller must uphold the safety contract.
+    unsafe { get_cmdline(cmdline)? }
+    Ok(())
+}
+
+/// [SYS_GET_CMDLINE (0x15)](https://github.com/ARM-software/abi-aa/blob/2025Q4/semihosting/semihosting.rst#sys-get-cmdline-0x15)
+pub fn sys_get_cmdline_uninit(buf: &mut [MaybeUninit<u8>]) -> io::Result<&mut [u8]> {
+    let len = buf.len();
+    let ptr = buf.as_mut_ptr().cast::<u8>();
+    let mut cmdline = CommandLine { ptr, size: len };
+    // SAFETY: pointer is valid because we got it from a reference.
+    unsafe { get_cmdline(&mut cmdline)? }
+    assert_eq!(ptr, cmdline.ptr);
+    Ok(unsafe { slice_assume_init_mut(&mut buf[..cmdline.size]) })
+}
+
+/// # Safety
+///
+/// CommandLine::ptr must be valid for write of at least the size specified in CommandLine::size.
+#[inline]
+unsafe fn get_cmdline(cmdline: &mut CommandLine) -> io::Result<()> {
+    let buf_len = cmdline.size;
     // pyOCD assumes that the length is at least 1: https://github.com/pyocd/pyOCD/issues/2102
-    if len == 0 {
+    if buf_len == 0 {
         return Err(io::ErrorKind::ArgumentListTooLong.into());
     }
+    // CPUlator returns success without updating anything: https://cpulator.01xz.net/doc/
+    // SAFETY: the caller must uphold the safety contract.
+    unsafe { cmdline.ptr.write(0) }
     // |                    | on success      | on failure      |                 |
     // | ------------------ | --------------- | --------------- | --------------- |
     // | RETURN REGISTER    | 0               | -1              |                 |
@@ -325,37 +349,25 @@ pub unsafe fn sys_get_cmdline(cmdline: &mut CommandLine) -> io::Result<()> {
         syscall_param_unchanged(OperationNumber::SYS_GET_CMDLINE, ParamRegW::ref_(cmdline))
     };
     if ret.unsigned() == 0 {
-        debug_assert!(!cmdline.ptr.is_null());
+        let ptr = cmdline.ptr;
         let size = cmdline.size;
-        debug_assert!(size <= len); // whether size covers the trailing nul is implementation-defined
+        if ptr.is_null() || size > buf_len {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        if size == buf_len {
+            // Some implementations include the NUL in the length.
+            // https://github.com/openocd-org/openocd/blob/v0.11.0/src/target/semihosting_common.c#L511-L515
+            // Old OpenOCD returns success without updating the length:
+            // https://github.com/openocd-org/openocd/blob/v0.10.0/src/target/arm_semihosting.c#L461-L478
+            for i in 0..size {
+                if unsafe { ptr.add(i).read() } == 0 {
+                    cmdline.size = i + 1;
+                    return Ok(());
+                }
+            }
+            return Err(io::ErrorKind::InvalidData.into());
+        }
         Ok(())
-    } else {
-        debug_assert_eq!(ret.signed(), -1);
-        Err(from_errno())
-    }
-}
-
-/// [SYS_GET_CMDLINE (0x15)](https://github.com/ARM-software/abi-aa/blob/2025Q4/semihosting/semihosting.rst#sys-get-cmdline-0x15)
-pub fn sys_get_cmdline_uninit(buf: &mut [MaybeUninit<u8>]) -> io::Result<&mut [u8]> {
-    let len = buf.len();
-    // pyOCD assumes that the length is at least 1: https://github.com/pyocd/pyOCD/issues/2102
-    if len == 0 {
-        return Err(io::ErrorKind::ArgumentListTooLong.into());
-    }
-    let mut block = [ParamRegW::buf(buf), ParamRegW::unsigned(len)];
-    // |                    | on success      | on failure      |                 |
-    // | ------------------ | --------------- | --------------- | --------------- |
-    // | RETURN REGISTER    | 0               | -1              |                 |
-    // | PARAMETER REGISTER | - (unchanged)   | - (unmentioned) | param_unchanged |
-    // | block / buf        | updated         | - (unmentioned) |                 |
-    let ret = unsafe {
-        syscall_param_unchanged(OperationNumber::SYS_GET_CMDLINE, ParamRegW::block(&mut block))
-    };
-    if ret.unsigned() == 0 {
-        debug_assert!(!block[0].to_ret().ptr().is_null());
-        let size = block[1].to_ret().unsigned();
-        debug_assert!(size <= len); // whether size covers the trailing nul is implementation-defined
-        Ok(unsafe { slice_assume_init_mut(&mut buf[..size]) })
     } else {
         debug_assert_eq!(ret.signed(), -1);
         Err(from_errno())
