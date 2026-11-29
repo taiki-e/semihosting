@@ -312,6 +312,10 @@ pub fn sys_flen(fd: BorrowedFd<'_>) -> io::Result<usize> {
 #[deprecated(note = "use safer [`sys_get_cmdline_uninit`] instead", since = "0.1.23")] // TODO(semver): Remove
 pub unsafe fn sys_get_cmdline(cmdline: &mut CommandLine) -> io::Result<()> {
     let len = cmdline.size;
+    // pyOCD assumes that the length is at least 1: https://github.com/pyocd/pyOCD/issues/2102
+    if len == 0 {
+        return Err(io::ErrorKind::ArgumentListTooLong.into());
+    }
     // |                    | on success      | on failure      |                 |
     // | ------------------ | --------------- | --------------- | --------------- |
     // | RETURN REGISTER    | 0               | -1              |                 |
@@ -334,6 +338,10 @@ pub unsafe fn sys_get_cmdline(cmdline: &mut CommandLine) -> io::Result<()> {
 /// [SYS_GET_CMDLINE (0x15)](https://github.com/ARM-software/abi-aa/blob/2025Q4/semihosting/semihosting.rst#sys-get-cmdline-0x15)
 pub fn sys_get_cmdline_uninit(buf: &mut [MaybeUninit<u8>]) -> io::Result<&mut [u8]> {
     let len = buf.len();
+    // pyOCD assumes that the length is at least 1: https://github.com/pyocd/pyOCD/issues/2102
+    if len == 0 {
+        return Err(io::ErrorKind::ArgumentListTooLong.into());
+    }
     let mut block = [ParamRegW::buf(buf), ParamRegW::unsigned(len)];
     // |                    | on success      | on failure      |                 |
     // | ------------------ | --------------- | --------------- | --------------- |
