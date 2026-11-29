@@ -97,6 +97,7 @@ pub(crate) mod ptr {
             pub(crate) trait PtrExt<T: ?Sized>: Copy {
                 #[must_use]
                 fn addr(self) -> usize;
+                fn expose_provenance(self) -> usize;
             }
             impl<T: ?Sized> PtrExt<T> for *const T {
                 #[inline(always)]
@@ -117,6 +118,10 @@ pub(crate) mod ptr {
                         self.cast::<()>() as usize
                     }
                 }
+                #[inline(always)]
+                fn expose_provenance(self) -> usize {
+                    self.cast::<()>() as usize
+                }
             }
             impl<T: ?Sized> PtrExt<T> for *mut T {
                 #[inline(always)]
@@ -136,6 +141,10 @@ pub(crate) mod ptr {
                     {
                         self.cast::<()>() as usize
                     }
+                }
+                #[inline(always)]
+                fn expose_provenance(self) -> usize {
+                    self.cast::<()>() as usize
                 }
             }
         }

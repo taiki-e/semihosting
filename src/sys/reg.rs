@@ -165,7 +165,8 @@ impl RetReg {
     }
     #[inline]
     pub fn usize(self) -> usize {
-        self.0.addr()
+        // TODO(semver): addr
+        self.0.expose_provenance()
     }
     #[allow(clippy::cast_possible_wrap, clippy::cast_sign_loss)]
     #[inline]
