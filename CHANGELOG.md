@@ -18,6 +18,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 - Fix `experimental::env::{args, args_in}` bug with pyOCD which [has stronger assumptions about input of SYS_GET_CMDLINE than other semihosting implementations](https://github.com/pyocd/pyOCD/issues/2102). ([dd1ab04](https://github.com/taiki-e/semihosting/commit/dd1ab047b37f2fb2017c8c728fad7b20912840b5))
 
+- Fix `experimental::env::{args, args_in}` bug where trailing empty argument is missed on Arm-compat semihosting.
+
 - Work around an old OpenOCD bug on SYS_GET_CMDLINE. ([250c87c](https://github.com/taiki-e/semihosting/commit/250c87cf2b71c543b0a896eecc8ac7b0449b7433))
 
 - On MIPS, `experimental::env::{args, args_in}` now preserve UHI argv entries verbatim. Pass each argument separately instead of packing a command line into one entry. ([75b401c](https://github.com/taiki-e/semihosting/commit/75b401ce65c9ac6fa699335b50b3367a50ffa16c))

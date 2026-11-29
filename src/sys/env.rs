@@ -46,12 +46,17 @@ fn next_from_cmdline<'a>(buf: &'a [u8], next: &Cell<usize>) -> Option<&'a [u8]> 
         Some((&NUL, buf)) => buf,
         _ => buf,
     };
+    let is_blank = |b: u8| b == b' ' || b == b'\t';
     if next.get() >= buf.len() {
+        // A final separator leaves one empty argument at buf.len().
+        if next.get() == buf.len() && buf.last().copied().map_or(false, is_blank) {
+            next.set(buf.len() + 1);
+            return Some(&buf[buf.len()..]);
+        }
         return None;
     }
     let mut start = next.get();
     let mut end = None;
-    let is_blank = |b: u8| b == b' ' || b == b'\t';
     let mut delim = NUL;
     let mut in_argument = false;
     while next.get() < buf.len() {
@@ -81,7 +86,14 @@ fn next_from_cmdline<'a>(buf: &'a [u8], next: &Cell<usize>) -> Option<&'a [u8]> 
 
         next.set(next.get() + 1);
     }
-    Some(&buf[start..end.unwrap_or_else(|| next.get())])
+    match end {
+        Some(end) => Some(&buf[start..end]),
+        None => {
+            // Reached the end of the argument without consuming a separator.
+            next.set(buf.len() + 1);
+            Some(&buf[start..])
+        }
+    }
 }
 
 #[cfg(any(
@@ -210,6 +222,27 @@ mod tests {
         check(b"a b\0", &[b"a b"]);
         check(b"'a b'\0", &[b"'a b'"]);
         check(b"prog\0\0\"x\"\0a\tb\0\0", &[b"prog", b"", b"\"x\"", b"a\tb", b""]);
+    }
+
+    #[test]
+    fn test_next_from_cmdline_trailing_empty() {
+        fn check(buf: &[u8], expected: &[&[u8]]) {
+            // SYS_GET_CMDLINE may count or omit the terminating NUL.
+            for buf in [buf, buf.strip_suffix(b"\0").unwrap()] {
+                let next = Cell::new(0);
+                for &arg in expected {
+                    assert_eq!(next_from_cmdline(buf, &next), Some(arg));
+                }
+                assert_eq!(next_from_cmdline(buf, &next), None);
+                assert_eq!(next_from_cmdline(buf, &next), None);
+            }
+        }
+        check(b"\0", &[]);
+        check(b" \0", &[b"", b""]);
+        check(b"prog z \0", &[b"prog", b"z", b""]);
+        check(b"prog z  \0", &[b"prog", b"z", b"", b""]);
+        check(b"prog 'x y'\t\0", &[b"prog", b"x y", b""]);
+        check(b"prog 'x \0", &[b"prog", b"x "]);
     }
 
     #[test]
