@@ -12,6 +12,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+## [0.1.26] - 2026-11-29
+
 - Add `experimental::env::args_in`, which reads arguments directly into a caller-provided buffer. This can reduce stack usage compared to `args`, especially for large buffers. ([#36](https://github.com/taiki-e/semihosting/pull/36), thanks @CordlessCoder)
 
 - Fix `experimental::env::{args, args_in}` bug with OpenOCD and Renode. ([#34](https://github.com/taiki-e/semihosting/pull/34), thanks @jakobjung10)
@@ -180,7 +182,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 Initial release
 
-[Unreleased]: https://github.com/taiki-e/semihosting/compare/v0.1.25...HEAD
+[Unreleased]: https://github.com/taiki-e/semihosting/compare/v0.1.26...HEAD
+[0.1.26]: https://github.com/taiki-e/semihosting/compare/v0.1.25...v0.1.26
 [0.1.25]: https://github.com/taiki-e/semihosting/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/taiki-e/semihosting/compare/v0.1.23...v0.1.24
 [0.1.23]: https://github.com/taiki-e/semihosting/compare/v0.1.22...v0.1.23
