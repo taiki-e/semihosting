@@ -46,7 +46,11 @@ fn setup_for_qemu_system(manifest_dir: &Path) {
                 target.strip_prefix("arm").or_else(|| target.strip_prefix("thumb")).unwrap();
             subarch = subarch.strip_prefix("eb").unwrap_or(subarch); // ignore endianness
             subarch = subarch.split_once('-').unwrap_or((subarch, "")).0; // ignore vendor/os/env
-            let (subarch, _suffix) = subarch.rsplit_once('.').unwrap_or((subarch, "")); // .base/.main suffix
+            let mut parts = subarch.split('.'); // .base/.main suffix
+            let subarch = match (parts.next().unwrap(), parts.next()) {
+                ("v8", Some("1m")) => "v8.1m",
+                (arch, _) => arch,
+            };
             if target.ends_with("hf") {
                 println!("cargo:rustc-cfg=arm_hard_float");
             }

@@ -97,7 +97,11 @@ fn main() {
                 {
                     subarch = subarch.strip_prefix("eb").unwrap_or(subarch); // ignore endianness
                     subarch = subarch.split_once('-').unwrap_or((subarch, "")).0; // ignore vendor/os/env
-                    let (subarch, _suffix) = subarch.rsplit_once('.').unwrap_or((subarch, "")); // .base/.main suffix
+                    let mut parts = subarch.split('.'); // .base/.main suffix
+                    let subarch = match (parts.next().unwrap(), parts.next()) {
+                        ("v8", Some("1m")) => "v8.1m",
+                        (arch, _) => arch,
+                    };
                     match subarch {
                         "v6m" | "v7em" | "v7m" | "v8m" | "v8.1m" => mclass = true,
                         _ => {}
