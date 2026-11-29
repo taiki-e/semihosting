@@ -191,9 +191,6 @@ pub(crate) use self::sys_close as close;
 
 /// [SYS_ELAPSED (0x30)](https://github.com/ARM-software/abi-aa/blob/2025Q4/semihosting/semihosting.rst#sys-elapsed-0x30)
 pub fn sys_elapsed() -> io::Result<u64> {
-    // On 32-bit, the parameter is a pointer to two 32-bit field data block
-    // On 64-bit, the parameter is a pointer to one 64-bit field data block
-    // Using one 64-bit field data block works as both cases well. // TODO: 32-bit big-endian
     let mut block = 0_u64;
     // |                    | on success      | on failure      |                 |
     // | ------------------ | --------------- | --------------- | --------------- |
@@ -202,6 +199,10 @@ pub fn sys_elapsed() -> io::Result<u64> {
     // | block              | updated         | - (unmentioned) |                 |
     let ret = unsafe { syscall(OperationNumber::SYS_ELAPSED, ParamRegW::ref_(&mut block)) };
     if ret.unsigned() == 0 {
+        // On 32-bit, SYS_ELAPSED writes the low word first, even on big-endian targets.
+        // On 64-bit, SYS_ELAPSED writes a single native-endian word.
+        #[cfg(all(target_pointer_width = "32", target_endian = "big"))]
+        let block = block.rotate_left(32);
         Ok(block)
     } else {
         debug_assert_eq!(ret.signed(), -1);
