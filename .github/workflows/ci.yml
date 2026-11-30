@@ -130,7 +130,7 @@ jobs:
             done
             "$@"
           }
-          qemu_version=11.1.3-patched.0
+          qemu_version=11.1.4-patched.0
           qemu_dir="${RUNNER_TEMP}"/qemu
           mkdir -p -- "${qemu_dir}/bin"
           printf '%s/bin\n' "${qemu_dir}" >>"${GITHUB_PATH}"
