@@ -35,7 +35,7 @@ concurrency:
 
 jobs:
   tidy:
-    uses: taiki-e/github-actions/.github/workflows/tidy.yml@63d4af50905532855b660251f0e541c788f1fca4 # 2026.11.29
+    uses: taiki-e/github-actions/.github/workflows/tidy.yml@6808e76c19fbe8a4a004d9b0d0e6fee429ed8f0a # 2026.12.1
     permissions:
       security-events: write # for github/codeql-action/*
     with:
@@ -49,7 +49,7 @@ jobs:
   # We have some platform-independent code, so test them.
   test:
     needs: tidy
-    uses: taiki-e/github-actions/.github/workflows/rust-test.yml@63d4af50905532855b660251f0e541c788f1fca4 # 2026.11.29
+    uses: taiki-e/github-actions/.github/workflows/rust-test.yml@6808e76c19fbe8a4a004d9b0d0e6fee429ed8f0a # 2026.12.1
     permissions:
       security-events: write # for github/codeql-action/*
     with:
@@ -95,7 +95,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
-      - uses: taiki-e/github-actions/free-device-space@63d4af50905532855b660251f0e541c788f1fca4 # 2026.11.29
+      - uses: taiki-e/github-actions/free-device-space@6808e76c19fbe8a4a004d9b0d0e6fee429ed8f0a # 2026.12.1
         if: startsWith(matrix.os, 'ubuntu') || matrix.os == ''
       - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
         with:
