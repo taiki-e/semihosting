@@ -30,7 +30,7 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 - Improve `-C target-feature` handling on stable and old nightly. ([25f2500](https://github.com/taiki-e/semihosting/commit/25f250003629986f8df5b81850bca45f5b7bc6ac), [aed3ccc](https://github.com/taiki-e/semihosting/commit/aed3ccc5017894fa044bfc2d513852f336e7fe9b))
 
-- Improve compile-time detection of arm target features on stable. ([aed3ccc](https://github.com/taiki-e/semihosting/commit/aed3ccc5017894fa044bfc2d513852f336e7fe9b), [e253028](https://github.com/taiki-e/semihosting/commit/e253028ce310bb372baf3009317a7960d1aed470))
+- Improve compile-time detection of arm target features on stable. ([9cf5b86](https://github.com/taiki-e/semihosting/commit/9cf5b865fe1fdcc06fa6d9050aca478a882d4197), [e253028](https://github.com/taiki-e/semihosting/commit/e253028ce310bb372baf3009317a7960d1aed470))
 
 ## [0.1.25] - 2026-03-08
 
