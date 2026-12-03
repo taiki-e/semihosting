@@ -63,12 +63,13 @@ pub fn write<P: AsRef<CStr>, C: AsRef<[u8]>>(path: P, contents: C) -> io::Result
 /// | ------------------------------------------------------------- | ---------------- |
 /// | AArch64, Arm, RISC-V, LoongArch, Xtensa (openocd-semihosting) | [SYS_REMOVE]     |
 /// | MIPS32, MIPS64                                                | UHI_unlink       |
+/// | Hexagon                                                       | SYS_REMOVE       |
 ///
 /// [SYS_REMOVE]: https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-remove-0x0e
 ///
 /// **Disclaimer:** These semihosting calls might change over time.
 #[doc(alias = "rm", alias = "unlink", alias = "DeleteFile")]
-#[doc(alias = "SYS_REMOVE")] // arm_compat
+#[doc(alias = "SYS_REMOVE")] // arm_compat/hexagon
 #[doc(alias = "UHI_unlink")] // mips
 pub fn remove_file<P: AsRef<CStr>>(path: P) -> io::Result<()> {
     sys::fs::unlink(path.as_ref())
@@ -89,6 +90,7 @@ pub fn remove_file<P: AsRef<CStr>>(path: P) -> io::Result<()> {
 /// | ------------------------------------------------------------- | ---------------- |
 /// | AArch64, Arm, RISC-V, LoongArch, Xtensa (openocd-semihosting) | [SYS_RENAME]     |
 /// | MIPS32, MIPS64                                                | (Unsupported)    |
+/// | Hexagon                                                       | (Unsupported)    |
 ///
 /// [SYS_RENAME]: https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-rename-0x0f
 ///
@@ -130,11 +132,12 @@ impl File {
     /// | ------------------------------------------------------------- | ---------------- |
     /// | AArch64, Arm, RISC-V, LoongArch, Xtensa (openocd-semihosting) | [SYS_FLEN]       |
     /// | MIPS32, MIPS64                                                | UHI_fstat        |
+    /// | Hexagon                                                       | SYS_FLEN         |
     ///
     /// [SYS_FLEN]: https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-flen-0x0c
     ///
     /// **Disclaimer:** These semihosting calls might change over time.
-    #[doc(alias = "SYS_FLEN")] // arm_compat
+    #[doc(alias = "SYS_FLEN")] // arm_compat/hexagon
     #[doc(alias = "UHI_fstat")] // mips
     pub fn metadata(&self) -> io::Result<Metadata> {
         sys::fs::metadata(self.as_fd()).map(Metadata)

@@ -52,6 +52,12 @@ use self::arm_compat as arch;
 )]
 pub mod arm_compat;
 
+#[cfg(target_arch = "hexagon")]
+use self::hexagon as arch;
+#[cfg(any(all(doc, docsrs), target_arch = "hexagon"))]
+#[cfg_attr(docsrs, doc(cfg(target_arch = "hexagon")))]
+pub mod hexagon;
+
 #[cfg(any(
     target_arch = "mips",
     target_arch = "mips32r6",
@@ -118,11 +124,12 @@ use crate::{
 /// | ------------------------------------------------------------- | ---------------- |
 /// | AArch64, Arm, RISC-V, LoongArch, Xtensa (openocd-semihosting) | [SYS_CLOSE]      |
 /// | MIPS32, MIPS64                                                | UHI_close        |
+/// | Hexagon                                                       | SYS_EXIT                         |
 ///
 /// [SYS_CLOSE]: https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-close-0x02
 ///
 /// **Disclaimer:** These semihosting calls might change over time.
-#[doc(alias = "SYS_CLOSE")] // arm_compat
+#[doc(alias = "SYS_CLOSE")] // arm_compat/hexagon
 #[doc(alias = "UHI_close")] // mips
 pub unsafe fn close(fd: RawFd) -> io::Result<()> {
     // SAFETY: the caller must uphold the safety contract.
@@ -141,11 +148,12 @@ pub unsafe fn close(fd: RawFd) -> io::Result<()> {
 /// | ------------------------------------------------------------- | ---------------- |
 /// | AArch64, Arm, RISC-V, LoongArch, Xtensa (openocd-semihosting) | [SYS_READ]       |
 /// | MIPS32, MIPS64                                                | UHI_read         |
+/// | Hexagon                                                       | SYS_READ         |
 ///
 /// [SYS_READ]: https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-read-0x06
 ///
 /// **Disclaimer:** These semihosting calls might change over time.
-#[doc(alias = "SYS_READ")] // arm_compat
+#[doc(alias = "SYS_READ")] // arm_compat/hexagon
 #[doc(alias = "UHI_read")] // mips
 pub fn read(fd: BorrowedFd<'_>, buf: &mut [u8]) -> io::Result<usize> {
     arch::read(fd, buf)
@@ -159,7 +167,7 @@ pub fn read(fd: BorrowedFd<'_>, buf: &mut [u8]) -> io::Result<usize> {
 /// # Platform-specific behavior
 ///
 /// See [`read`'s documentation](read#platform-specific-behavior).
-#[doc(alias = "SYS_READ")] // arm_compat
+#[doc(alias = "SYS_READ")] // arm_compat/hexagon
 #[doc(alias = "UHI_read")] // mips
 pub fn read_uninit<'a>(
     fd: BorrowedFd<'_>,
@@ -178,11 +186,12 @@ pub fn read_uninit<'a>(
 /// | ------------------------------------------------------------- | ---------------- |
 /// | AArch64, Arm, RISC-V, LoongArch, Xtensa (openocd-semihosting) | [SYS_WRITE]       |
 /// | MIPS32, MIPS64                                                | UHI_write         |
+/// | Hexagon                                                       | SYS_WRITE        |
 ///
 /// [SYS_WRITE]: https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-write-0x05
 ///
 /// **Disclaimer:** These semihosting calls might change over time.
-#[doc(alias = "SYS_WRITE")] // arm_compat
+#[doc(alias = "SYS_WRITE")] // arm_compat/hexagon
 #[doc(alias = "UHI_write")] // mips
 pub fn write(fd: BorrowedFd<'_>, buf: &[u8]) -> io::Result<usize> {
     arch::write(fd, buf)

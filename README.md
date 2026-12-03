@@ -8,7 +8,7 @@
 
 <!-- tidy:sync-markdown-to-rustdoc:start:src/lib.rs -->
 
-Semihosting for AArch64, Arm, RISC-V, LoongArch, MIPS, and Xtensa.
+Semihosting for AArch64, Arm, RISC-V, LoongArch, MIPS, Xtensa, and Hexagon.
 
 This library provides access to semihosting, a mechanism for programs running on the real or virtual (e.g., QEMU) target to communicate with I/O facilities on the host system. See the [Arm documentation](https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst) for more information on semihosting.
 
@@ -49,6 +49,7 @@ The following target architectures are supported:
 | loongarch32/loongarch64 | | `sys::arm_compat` | |
 | xtensa | [OpenOCD Semihosting](https://github.com/espressif/openocd-esp32/blob/HEAD/src/target/espressif/esp_xtensa_semihosting.c) | `sys::arm_compat` | requires [`openocd-semihosting` feature](#optional-features-openocd-semihosting) |
 | mips/mips32r6/mips64/mips64r6 | Unified Hosting Interface (MD01069) | `sys::mips` | |
+| hexagon | | `sys::hexagon` | |
 
 The host must be running an emulator or a debugger attached to the target.
 
@@ -81,6 +82,7 @@ The following targets have been tested on CI. (qemu-system has been tested on Li
 | `mips64{,el}-unknown-none`                | ✓                | N/A            | \[4]      |
 | `mipsisa32r6{,el}-unknown-none`           | ✓                | N/A            | \[4]      |
 | `mipsisa64r6{,el}-unknown-none`           | ✓                | N/A            | \[4]      |
+| `hexagon-unknown-none-elf`                | ✓                | N/A            | \[4]      |
 
 \[1] Due to [qemu-system bug about big-endian Arm](https://github.com/taiki-e/semihosting/issues/18), operations that contains reading/writing of strings such as file open (`stdio`, `fs`, `random`), `args`, and `SYS_SYSTEM` don't work by default.<br>
 \[2] Tested with patched QEMU ([loongarch](https://lore.kernel.org/qemu-devel/20241222-semihosting-v1-1-8a770df60e9c@flygoat.com/)). QEMU binaries that we are using for test are available on our QEMU fork ([loongarch](https://github.com/taiki-e/qemu/releases/tag/v11.1.4-patched.0)).<br>

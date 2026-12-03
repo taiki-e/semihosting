@@ -39,6 +39,7 @@ use crate::sys::time;
 /// | ------------------------------------------------------------- | ---------------- | ------------------------ |
 /// | AArch64, Arm, RISC-V, LoongArch, Xtensa (openocd-semihosting) | [SYS_CLOCK]      | 10 millisecond intervals |
 /// | MIPS32, MIPS64                                                | (Unsupported)    | -                        |
+/// | Hexagon                                                       | (Unsupported)    | -                        |
 ///
 /// [SYS_CLOCK]: https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-clock-0x10
 ///
@@ -69,6 +70,7 @@ pub struct Instant(time::Instant);
 /// | ------------------------------------------------------------- | ---------------- | ------------------------ |
 /// | AArch64, Arm, RISC-V, LoongArch, Xtensa (openocd-semihosting) | [SYS_TIME]       | second intervals         |
 /// | MIPS32, MIPS64                                                | (Unsupported)    | -                        |
+/// | Hexagon                                                       | (Unsupported)    | -                        |
 ///
 /// [SYS_TIME]: https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-time-0x11
 ///
