@@ -377,13 +377,14 @@ unsafe fn get_cmdline(cmdline: &mut CommandLine) -> io::Result<()> {
 /// [SYS_HEAPINFO (0x16)](https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-heapinfo-0x16)
 pub fn sys_heapinfo() -> HeapInfo {
     let mut buf: HeapInfo = unsafe { mem::zeroed() };
+    let mut block: *mut HeapInfo = &mut buf;
     // |                    | on success      | on failure      |                 |
     // | ------------------ | --------------- | --------------- | --------------- |
     // | RETURN REGISTER    | ? (unmentioned) | ? (unmentioned) |                 |
     // | PARAMETER REGISTER | - (unchanged)   | - (unmentioned) | param_unchanged |
     // | buf                | updated         | - (unmentioned) |                 |
     unsafe {
-        syscall_param_unchanged(OperationNumber::SYS_HEAPINFO, ParamRegW::ref_(&mut buf));
+        syscall_param_unchanged(OperationNumber::SYS_HEAPINFO, ParamRegW::ref_(&mut block));
     }
     buf
 }
