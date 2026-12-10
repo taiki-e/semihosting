@@ -177,7 +177,7 @@ run() {
   target_upper=$(tr '[:lower:]' '[:upper:]' <<<"${target_lower}")
   local args=(${pre_args[@]+"${pre_args[@]}"})
   local target_rustflags="${RUSTFLAGS:-}"
-  if ! grep -Eq "^${target}$" <<<"${rustc_target_list}" || [[ -f "target-specs/${target}.json" ]]; then
+  if ! grep -Fxq -- "${target}" <<<"${rustc_target_list}" || [[ -f "target-specs/${target}.json" ]]; then
     if [[ "${target}" == "riscv64im-unknown-none-elf" ]]; then
       target=riscv64i-unknown-none-elf # custom target
     fi
@@ -198,7 +198,7 @@ run() {
   local subcmd=run
   args+=("${subcmd}" "${target_flags[@]}")
   build_std=()
-  if grep -Eq "^${target}$" <<<"${rustup_target_list}"; then
+  if grep -Fxq -- "${target}" <<<"${rustup_target_list}"; then
     retry rustup ${pre_args[@]+"${pre_args[@]}"} target add "${target}" &>/dev/null
   elif [[ -n "${nightly}" ]]; then
     build_std=(-Z build-std="core")
