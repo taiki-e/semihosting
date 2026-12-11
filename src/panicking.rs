@@ -4,12 +4,10 @@
 #[inline(never)]
 #[cfg_attr(not(test), panic_handler)]
 fn _panic(_info: &core::panic::PanicInfo<'_>) -> ! {
-    #[cfg(feature = "stdio")]
-    eprintln!("{_info}");
-
     #[cfg(feature = "panic-unwind")]
     {
         use crate::atomic::Ordering;
+        // Formatting the panic message can itself panic.
         // TODO(panic-unwind): PANICKED is global, so if panics occur concurrently on thread 1 and
         // thread 2 this could be mistakenly thought to be a double panic. However, I'm not sure if
         // there is a way to handle that well without thread local.
@@ -19,6 +17,9 @@ fn _panic(_info: &core::panic::PanicInfo<'_>) -> ! {
             crate::process::abort()
         }
     }
+
+    #[cfg(feature = "stdio")]
+    eprintln!("{_info}");
 
     #[cfg(feature = "backtrace")]
     {
