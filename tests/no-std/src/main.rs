@@ -408,7 +408,8 @@ fn run() {
     {
         println!("test sys::mips ... ");
         print!("mips_plog: ");
-        mips_plog(c!("bc\n")).unwrap();
+        assert_eq!(mips_plog(c!("100%\n")).unwrap(), 5);
+        assert_eq!(mips_plog(c!("arg=%d\n")).unwrap_err().kind(), io::ErrorKind::InvalidInput);
         // TODO(mips): mips_assert
         println!("ok");
     }

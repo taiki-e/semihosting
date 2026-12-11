@@ -278,14 +278,15 @@ pub unsafe fn mips_argn(n: usize, buf: *mut u8) -> io::Result<()> {
 }
 
 /// UHI_plog
+///
+/// Returns an error if `msg` contains `%d`. UHI_plog substitutes a second argument for `%d`, but
+/// this function takes only a message.
 pub fn mips_plog(msg: &CStr) -> io::Result<usize> {
-    let (res, errno) = unsafe { syscall1_readonly(OperationCode::UHI_PLOG, ParamRegR::c_str(msg)) };
-    if res.signed() == -1 {
-        Err(from_errno(errno))
-    } else {
-        debug_assert_eq!(res.unsigned(), msg.to_bytes().len());
-        Ok(res.unsigned())
+    if msg.to_bytes().windows(2).any(|w| w == b"%d") {
+        return Err(io::ErrorKind::InvalidInput.into());
     }
+    let (res, errno) = unsafe { syscall1_readonly(OperationCode::UHI_PLOG, ParamRegR::c_str(msg)) };
+    if res.signed() == -1 { Err(from_errno(errno)) } else { Ok(res.unsigned()) }
 }
 
 // TODO(mips): UHI_ASSERT

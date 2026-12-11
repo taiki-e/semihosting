@@ -22,6 +22,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 - Fix `experimental::random` bug. ([eed028c](https://github.com/taiki-e/semihosting/commit/eed028c65592d93ece2a5f22e7b58c68553cd7d2))
 
+- Reject invalid input in `sys::mips::mips_plog`.
+
 ## [0.1.26] - 2026-11-29
 
 - Add `experimental::env::args_in`, which reads arguments directly into a caller-provided buffer. This can reduce stack usage compared to `args`, especially for large buffers. ([#36](https://github.com/taiki-e/semihosting/pull/36), thanks @CordlessCoder)
