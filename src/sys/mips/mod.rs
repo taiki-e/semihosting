@@ -146,6 +146,26 @@ pub unsafe fn mips_close(fd: RawFd) -> io::Result<()> {
 }
 pub(crate) use self::mips_close as close;
 
+const STDIN_FILENO: RawFd = 0; // /dev/stdin
+const STDOUT_FILENO: RawFd = 1; // /dev/stdout
+const STDERR_FILENO: RawFd = 2; // /dev/stderr
+
+#[inline]
+pub(crate) fn should_close(fd: RawFd) -> bool {
+    // In UHI, stdio streams are open by default, and shouldn't closed.
+    // Note that UHI_open can return these shared descriptors even without the stdio feature.
+    !matches!(fd, STDIN_FILENO | STDOUT_FILENO | STDERR_FILENO)
+}
+
+#[test]
+fn close_on_drop() {
+    for fd in [0, 1, 2] {
+        assert!(!should_close(fd));
+    }
+    assert!(should_close(3));
+    assert!(should_close(-2));
+}
+
 /// UHI_read
 /// (Equivalent to [`sys::read`](crate::sys::read))
 pub fn mips_read(fd: BorrowedFd<'_>, buf: &mut [u8]) -> io::Result<usize> {

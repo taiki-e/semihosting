@@ -96,7 +96,7 @@ pub(crate) use self::arch::stdio;
 #[cfg(feature = "fs")]
 pub(crate) use self::arch::{errno::EINVAL, fs};
 pub(crate) use self::{
-    arch::exit,
+    arch::{exit, should_close},
     errno::{decode_error_kind, is_interrupted},
 };
 use crate::{

@@ -27,12 +27,6 @@ pub(crate) fn stderr() -> io::Result<StdioFd> {
     sys_open(c!(":tt"), OpenMode::WRONLY_APPEND).or_else(|_| stdout())
 }
 
-#[inline]
-pub(crate) fn should_close(_fd: &OwnedFd) -> bool {
-    // In Arm semihosting, stdio streams are handled like normal fd.
-    true
-}
-
 pub(crate) fn is_terminal(fd: BorrowedFd<'_>) -> bool {
     sys_istty(fd).unwrap_or(false)
 }

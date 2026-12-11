@@ -47,7 +47,8 @@ pub struct BorrowedFd<'fd> {
 
 /// An owned file descriptor.
 ///
-/// This closes the file descriptor on drop.
+/// This closes the file descriptor on drop, except for the shared standard
+/// streams on MIPS.
 ///
 /// This uses `repr(transparent)` and has the representation of a host file
 /// descriptor, so it can be used in FFI in places where a file descriptor is
@@ -110,8 +111,7 @@ impl OwnedFd {
 impl Drop for OwnedFd {
     #[inline]
     fn drop(&mut self) {
-        #[cfg(feature = "stdio")]
-        if !sys::stdio::should_close(self) {
+        if !sys::should_close(self.fd) {
             return;
         }
         // Note that errors are ignored when closing a file descriptor. The

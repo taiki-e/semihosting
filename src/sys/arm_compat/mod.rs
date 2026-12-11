@@ -190,6 +190,12 @@ pub unsafe fn sys_close(fd: RawFd) -> io::Result<()> {
 }
 pub(crate) use self::sys_close as close;
 
+#[inline]
+pub(crate) fn should_close(_fd: RawFd) -> bool {
+    // In Arm semihosting, stdio streams are handled like normal fd.
+    true
+}
+
 /// [SYS_ELAPSED (0x30)](https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-elapsed-0x30)
 pub fn sys_elapsed() -> io::Result<u64> {
     let mut block = 0_u64;
