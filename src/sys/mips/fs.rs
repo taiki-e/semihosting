@@ -53,23 +53,23 @@ pub(crate) fn open(path: &CStr, options: &fs::OpenOptions) -> io::Result<OwnedFd
 }
 
 // TODO(mips): UHI doesn't provide Large-file support (LFS).
-#[allow(clippy::cast_possible_wrap)]
 pub(crate) fn seek(fd: BorrowedFd<'_>, pos: io::SeekFrom) -> io::Result<u64> {
-    let (whence, offset) = match pos {
-        io::SeekFrom::Start(pos) => (SEEK_SET, pos as i64),
+    let abs_pos = match pos {
+        io::SeekFrom::Start(pos) => pos,
         io::SeekFrom::End(offset) => {
-            // (SEEK_END, offset) doesn't reject invalid offset
+            // SEEK_END doesn't reject invalid offsets.
             let len = mips_fstat(fd)?.size();
-            let pos = (len as i64).saturating_add(offset);
-            if pos.is_negative() {
-                return Err(io::Error::EINVAL);
+            // u64::checked_add_signed requires Rust 1.66.
+            if offset < 0 {
+                len.checked_sub(offset.unsigned_abs())
+            } else {
+                len.checked_add(offset.unsigned_abs())
             }
-            (SEEK_SET, pos)
-        } // io::SeekFrom::Current(offset) => (SEEK_CUR, offset),
+            .ok_or(io::Error::EINVAL)?
+        }
     };
-    // mips_lseek will fail even without this guard, but errno will not be set.
-    let offset = isize::try_from(offset).map_err(|_| io::Error::EINVAL)?;
-    Ok(unsafe { mips_lseek(fd, offset, whence)? as u64 })
+    let offset = isize::try_from(abs_pos).map_err(|_| io::Error::EINVAL)?;
+    Ok(unsafe { mips_lseek(fd, offset, SEEK_SET)? as u64 })
 }
 
 pub(crate) fn rename(_from: &CStr, _to: &CStr) -> io::Result<()> {
