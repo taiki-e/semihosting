@@ -12,13 +12,15 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
-- Fix bug in 32-bit Arm semihosting calls when called from Supervisor mode and when the SVC exception is really taken instead of being intercepted by an emulator.
+- Fix bug in check for seeking outside the current extent of the file object on Arm-compatible targets. ([374b53c](https://github.com/taiki-e/semihosting/commit/374b53c9e76dd819c96252e182f5be5efe15bfa8))
 
-- Fix bug in check for seeking outside the current extent of the file object on Arm-compatible targets.
+  Note: This may cause previously successful seeks to fail if the host's semihosting implementation returns an incorrect value for `SYS_FLEN`.
 
-- Fix `sys::arm_compat::sys_heapinfo` bug.
+- Fix bug in 32-bit Arm semihosting calls when called from Supervisor mode and when the SVC exception is really taken instead of being intercepted by an emulator. ([0c610ca](https://github.com/taiki-e/semihosting/commit/0c610cabe20aa2edf1253fd78994412560d7a413))
 
-- Fix `experimental::random` bug.
+- Fix `sys::arm_compat::sys_heapinfo` bug. ([3d7d576](https://github.com/taiki-e/semihosting/commit/3d7d5765e74c69e68f98abd58ca5fc1b02f86020))
+
+- Fix `experimental::random` bug. ([eed028c](https://github.com/taiki-e/semihosting/commit/eed028c65592d93ece2a5f22e7b58c68553cd7d2))
 
 ## [0.1.26] - 2026-11-29
 
