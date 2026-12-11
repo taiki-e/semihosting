@@ -551,9 +551,12 @@ pub fn sys_rename(from: &CStr, to: &CStr) -> io::Result<()> {
     if ret.unsigned() == 0 { Ok(()) } else { Err(from_errno()) }
 }
 
-// TODO(arm_compat): resolve safety
-// > The effect of seeking outside the current extent of the file object is undefined.
 /// [SYS_SEEK (0x0A)](https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-seek-0x0a)
+///
+/// # Safety
+///
+/// `abs_pos` must not exceed the length returned by [`sys_flen`] for this file
+/// unless the host defines the behavior of such seeks.
 pub unsafe fn sys_seek(fd: BorrowedFd<'_>, abs_pos: usize) -> io::Result<()> {
     let block = [ParamRegR::fd(fd), ParamRegR::unsigned(abs_pos)];
     // |                    | on success      | on failure      |                 |

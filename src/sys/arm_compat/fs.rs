@@ -53,21 +53,23 @@ pub(crate) fn open(path: &CStr, options: &fs::OpenOptions) -> io::Result<OwnedFd
 }
 
 // TODO(arm_compat): Arm semihosting doesn't provide Large-file support (LFS).
-#[allow(clippy::cast_possible_wrap, clippy::cast_sign_loss)]
+#[allow(clippy::cast_sign_loss)]
 pub(crate) fn seek(fd: BorrowedFd<'_>, pos: io::SeekFrom) -> io::Result<u64> {
-    let abs_pos = match pos {
-        io::SeekFrom::Start(pos) => pos,
-        io::SeekFrom::End(offset) => {
-            let len = sys_flen(fd)? as u64;
-            let pos = (len as i64).saturating_add(offset);
-            if pos.is_negative() {
-                return Err(io::Error::EINVAL);
+    let abs_pos = if pos == io::SeekFrom::Start(0) {
+        0
+    } else {
+        let len = sys_flen(fd)? as u64;
+        match pos {
+            io::SeekFrom::Start(pos) if pos <= len => pos,
+            io::SeekFrom::End(offset) if offset <= 0 => {
+                len.checked_sub(offset.unsigned_abs()).ok_or(io::Error::EINVAL)?
             }
-            pos as u64
-        } // io::SeekFrom::Current(_offset) => todo!(),
+            _ => return Err(io::Error::EINVAL),
+        }
     };
     // sys_seek may succeed without this guard, but make the behavior consistent with other platforms.
     let abs_pos = isize::try_from(abs_pos).map_err(|_| io::Error::EINVAL)?;
+    // SAFETY: we've checked that abs_pos does not exceed the length returned by sys_flen.
     unsafe { sys_seek(fd, abs_pos as usize)? }
     Ok(abs_pos as u64)
 }

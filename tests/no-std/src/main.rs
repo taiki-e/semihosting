@@ -157,6 +157,11 @@ fn run() {
         let mut file = fs::File::create(path_a).unwrap();
         assert_eq!(file.is_terminal(), false);
         assert_eq!(file.metadata().unwrap().len(), 0);
+        #[cfg(arm_compat)]
+        {
+            assert_eq!(file.seek(io::SeekFrom::Start(0)).unwrap(), 0);
+            assert_eq!(file.seek(io::SeekFrom::End(0)).unwrap(), 0);
+        }
         #[cfg(mips)]
         println!("mips_fstat: {:?}", mips_fstat(file.as_fd()).unwrap());
         file.write_all(b"abb").unwrap();
@@ -172,7 +177,22 @@ fn run() {
         assert_eq!(file.metadata().unwrap().len(), 3);
         #[cfg(mips)]
         println!("mips_fstat: {:?}", mips_fstat(file.as_fd()).unwrap());
+        #[cfg(mips)]
         assert_eq!(file.seek(io::SeekFrom::Start(100)).unwrap(), 100);
+        #[cfg(arm_compat)]
+        {
+            assert_eq!(file.seek(io::SeekFrom::Start(3)).unwrap(), 3);
+            assert_eq!(file.seek(io::SeekFrom::End(0)).unwrap(), 3);
+            assert_eq!(file.seek(io::SeekFrom::End(-3)).unwrap(), 0);
+            for pos in [
+                io::SeekFrom::Start(4),
+                io::SeekFrom::End(1),
+                io::SeekFrom::End(i64::MAX),
+                io::SeekFrom::End(i64::MIN),
+            ] {
+                assert_eq!((&file).seek(pos).unwrap_err().kind(), io::ErrorKind::InvalidInput);
+            }
+        }
         assert_eq!(file.metadata().unwrap().len(), 3);
         #[cfg(mips)]
         println!("mips_fstat: {:?}", mips_fstat(file.as_fd()).unwrap());

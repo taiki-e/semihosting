@@ -229,8 +229,8 @@ pub enum SeekFrom {
     /// Sets the offset to the size of this object plus the specified number of
     /// bytes.
     ///
-    /// It is possible to seek beyond the end of an object, but it's an error to
-    /// seek before byte 0.
+    /// It is possible to seek beyond the end of an object depends on the implementation, but it's
+    /// an error to seek before byte 0.
     End(i64),
     // TODO(arm_compat): It appears that SeekFrom::Current cannot be implemented with APIs provided by Arm semihosting...
     // /// Sets the offset to the current position plus the specified number of

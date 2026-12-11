@@ -14,6 +14,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 - Fix bug in 32-bit Arm semihosting calls when called from Supervisor mode and when the SVC exception is really taken instead of being intercepted by an emulator.
 
+- Fix bug in check for seeking outside the current extent of the file object on Arm-compatible targets.
+
 - Fix `sys::arm_compat::sys_heapinfo` bug.
 
 - Fix `experimental::random` bug.
