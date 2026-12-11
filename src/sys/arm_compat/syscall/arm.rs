@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-use core::arch::asm;
-
 use super::{OperationNumber, ParamRegR, ParamRegW, RetReg};
 
 // Semihosting Trap Instruction
@@ -9,6 +7,14 @@ cfg_sel!({
     // M-profile architecture
     #[cfg(any(target_feature = "mclass", semihosting_target_feature = "mclass"))]
     {
+        macro_rules! asm_trap {
+            (options($($options:tt)*), $($tt:tt)*) => {
+                core::arch::asm!(
+                    $($tt)*
+                    options($($options)*),
+                )
+            };
+        }
         // T32
         macro_rules! trap {
             () => {
@@ -33,6 +39,14 @@ cfg_sel!({
     // > SVC mechanisms within the same executable.
     #[cfg(feature = "trap-hlt")]
     {
+        macro_rules! asm_trap {
+            (options($($options:tt)*), $($tt:tt)*) => {
+                core::arch::asm!(
+                    $($tt)*
+                    options($($options)*),
+                )
+            };
+        }
         // T32
         #[cfg(any(target_feature = "thumb-mode", semihosting_target_feature = "thumb-mode"))]
         macro_rules! trap {
@@ -51,6 +65,19 @@ cfg_sel!({
     // SVC
     #[cfg(else)]
     {
+        macro_rules! asm_trap {
+            (options($($options:tt)*), $($tt:tt)*) => {
+                core::arch::asm!(
+                    $($tt)*
+                    // SVC clobbers LR when called from Supervisor mode and when the SVC exception
+                    // is really taken instead of being intercepted by an emulator.
+                    // See also TakeSVCException() pseudocode in ARM Architecture Reference Manual
+                    // ARMv7-A and ARMv7-R edition.
+                    out("lr") _,
+                    options($($options)*),
+                )
+            };
+        }
         // T32
         #[cfg(any(target_feature = "thumb-mode", semihosting_target_feature = "thumb-mode"))]
         macro_rules! trap {
@@ -73,13 +100,13 @@ cfg_sel!({
 pub unsafe fn syscall(number: OperationNumber, parameter: ParamRegW<'_>) -> RetReg {
     let ret;
     unsafe {
-        asm!(
+        asm_trap!(
+            options(nostack, preserves_flags),
             trap!(),
             inout("r0") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             // Use inout because operation such as SYS_ELAPSED suggest that
             // PARAMETER REGISTER may be changed.
             inout("r1") parameter.0 => _, // PARAMETER REGISTER
-            options(nostack, preserves_flags),
         );
     }
     RetReg(ret)
@@ -90,13 +117,13 @@ pub unsafe fn syscall(number: OperationNumber, parameter: ParamRegW<'_>) -> RetR
 pub unsafe fn syscall_readonly(number: OperationNumber, parameter: ParamRegR<'_>) -> RetReg {
     let ret;
     unsafe {
-        asm!(
+        asm_trap!(
+            options(nostack, preserves_flags, readonly),
             trap!(),
             inout("r0") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             // Use inout because operation such as SYS_ELAPSED suggest that
             // PARAMETER REGISTER may be changed.
             inout("r1") parameter.0 => _, // PARAMETER REGISTER
-            options(nostack, preserves_flags, readonly),
         );
     }
     RetReg(ret)
@@ -110,21 +137,21 @@ pub(crate) unsafe fn syscall_param_unchanged(
     let ret;
     #[cfg(not(debug_assertions))]
     unsafe {
-        asm!(
+        asm_trap!(
+            options(nostack, preserves_flags),
             trap!(),
             inout("r0") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             in("r1") parameter.0, // PARAMETER REGISTER
-            options(nostack, preserves_flags),
         );
     }
     #[cfg(debug_assertions)]
     unsafe {
         let param_new;
-        asm!(
+        asm_trap!(
+            options(nostack, preserves_flags),
             trap!(),
             inout("r0") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             inout("r1") parameter.0 => param_new, // PARAMETER REGISTER
-            options(nostack, preserves_flags),
         );
         assert_eq!(parameter.0, param_new);
     }
@@ -139,21 +166,21 @@ pub(crate) unsafe fn syscall_param_unchanged_readonly(
     let ret;
     #[cfg(not(debug_assertions))]
     unsafe {
-        asm!(
+        asm_trap!(
+            options(nostack, preserves_flags, readonly),
             trap!(),
             inout("r0") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             in("r1") parameter.0, // PARAMETER REGISTER
-            options(nostack, preserves_flags, readonly),
         );
     }
     #[cfg(debug_assertions)]
     unsafe {
         let param_new;
-        asm!(
+        asm_trap!(
+            options(nostack, preserves_flags, readonly),
             trap!(),
             inout("r0") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             inout("r1") parameter.0 => param_new, // PARAMETER REGISTER
-            options(nostack, preserves_flags, readonly),
         );
         assert_eq!(parameter.0, param_new);
     }
@@ -166,7 +193,7 @@ pub(crate) unsafe fn syscall_noreturn_readonly(
     parameter: ParamRegR<'_>,
 ) -> ! {
     unsafe {
-        asm!(
+        core::arch::asm!(
             trap!(),
             // An infinite loop to prevent the noreturn contract from being violated when a
             // semihosting call doesn't work for some reason.
