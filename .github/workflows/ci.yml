@@ -98,7 +98,7 @@ jobs:
       - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
       - uses: taiki-e/github-actions/free-device-space@9e77d7572c2db18432be076a61194ff369d781f4 # 2026.12.9
         if: startsWith(matrix.os, 'ubuntu') || matrix.os == ''
-      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: rust@${{ matrix.rust }}${{ (matrix.rust == 'stable' && (startsWith(matrix.os, 'ubuntu') || matrix.os == '')) && ',espup' || '' }}
           fallback: none
