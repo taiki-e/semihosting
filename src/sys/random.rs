@@ -2,7 +2,7 @@
 
 // Refs: https://github.com/rust-lang/rust/blob/1.92.0/library/std/src/sys/random/unix_legacy.rs
 
-use core::mem::{self, MaybeUninit};
+use core::mem::MaybeUninit;
 
 use crate::{
     fd::{BorrowedFd, OwnedFd},
@@ -39,25 +39,21 @@ fn read_exact_uninit<'a>(
     fd: BorrowedFd<'_>,
     buf: &'a mut [MaybeUninit<u8>],
 ) -> io::Result<&'a mut [u8]> {
-    fn inner(fd: BorrowedFd<'_>, mut buf: &mut [MaybeUninit<u8>]) -> io::Result<()> {
-        while !buf.is_empty() {
-            match sys::read_uninit(fd, mem::take(&mut buf)) {
-                Ok((&mut [], rest)) => {
-                    buf = rest;
-                    break;
-                }
-                Ok((_, rest)) => {
-                    buf = rest;
-                }
-                Err(ref e) if e.is_interrupted() => {}
-                Err(e) => return Err(e),
-            }
+    let mut filled = 0;
+    while filled < buf.len() {
+        match sys::read_uninit(fd, &mut buf[filled..]) {
+            Ok((&mut [], _)) => break,
+            Ok((init, _)) => filled += init.len(),
+            Err(ref e) if e.is_interrupted() => {}
+            Err(e) => return Err(e),
         }
-        if buf.is_empty() { Ok(()) } else { Err(io::Error::READ_EXACT_EOF) }
     }
-    inner(fd, buf)?;
-    // SAFETY: we've filled all bytes
-    Ok(unsafe { slice_assume_init_mut(buf) })
+    if buf[filled..].is_empty() {
+        // SAFETY: we've filled all bytes
+        Ok(unsafe { slice_assume_init_mut(buf) })
+    } else {
+        Err(io::Error::READ_EXACT_EOF)
+    }
 }
 
 #[cfg(any(target_has_atomic = "32", feature = "portable-atomic"))]
