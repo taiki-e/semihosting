@@ -106,6 +106,14 @@ fn main() {
                         "v6m" | "v7em" | "v7m" | "v8m" | "v8.1m" => mclass = true,
                         _ => {}
                     }
+                } else {
+                    if env::var_os("SEMIHOSTING_DENY_WARNINGS").is_some() {
+                        panic!("unrecognized Arm target: {target}")
+                    }
+                    println!(
+                        "cargo:warning={}: unrecognized Arm target: {target}",
+                        env!("CARGO_PKG_NAME")
+                    );
                 }
                 // All builtin targets that start with "thumb" enable thumb-mode, and
                 // some builtin targets that start with "arm" are also enable thumb-mode.
