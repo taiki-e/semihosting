@@ -14,6 +14,7 @@ dbcl
 demangle
 discontiguous
 ebreak
+espressif
 espup
 fipe
 FLEN

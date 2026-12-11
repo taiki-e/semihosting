@@ -2,6 +2,11 @@
 
 use core::arch::asm;
 
+// Espressif OpenOCD returns errno in a3 even on success, so always clobber a3.
+// https://github.com/espressif/openocd-esp32/blob/213f34c1676111fd44c6b0dbdf9c67f1344b4ed3/src/target/espressif/esp_xtensa_semihosting.c#L20-L39
+pub(crate) use self::{
+    syscall as syscall_param_unchanged, syscall_readonly as syscall_param_unchanged_readonly,
+};
 use super::{OperationNumber, ParamRegR, ParamRegW, RetReg};
 
 macro_rules! trap {
@@ -18,9 +23,7 @@ pub unsafe fn syscall(number: OperationNumber, parameter: ParamRegW<'_>) -> RetR
         asm!(
             trap!(),
             inout("a2") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
-            // Use inout because operation such as SYS_ELAPSED suggest that
-            // PARAMETER REGISTER may be changed.
-            inout("a3") parameter.0 => _, // PARAMETER REGISTER
+            inout("a3") parameter.0 => _, // PARAMETER REGISTER => errno
             options(nostack, preserves_flags),
         );
     }
@@ -35,69 +38,9 @@ pub unsafe fn syscall_readonly(number: OperationNumber, parameter: ParamRegR<'_>
         asm!(
             trap!(),
             inout("a2") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
-            // Use inout because operation such as SYS_ELAPSED suggest that
-            // PARAMETER REGISTER may be changed.
-            inout("a3") parameter.0 => _, // PARAMETER REGISTER
+            inout("a3") parameter.0 => _, // PARAMETER REGISTER => errno
             options(nostack, preserves_flags, readonly),
         );
-    }
-    RetReg(ret)
-}
-
-#[inline]
-pub(crate) unsafe fn syscall_param_unchanged(
-    number: OperationNumber,
-    parameter: ParamRegW<'_>,
-) -> RetReg {
-    let ret;
-    #[cfg(not(debug_assertions))]
-    unsafe {
-        asm!(
-            trap!(),
-            inout("a2") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
-            in("a3") parameter.0, // PARAMETER REGISTER
-            options(nostack, preserves_flags),
-        );
-    }
-    #[cfg(debug_assertions)]
-    unsafe {
-        let param_new;
-        asm!(
-            trap!(),
-            inout("a2") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
-            inout("a3") parameter.0 => param_new, // PARAMETER REGISTER
-            options(nostack, preserves_flags),
-        );
-        assert_eq!(parameter.0, param_new);
-    }
-    RetReg(ret)
-}
-
-#[inline]
-pub(crate) unsafe fn syscall_param_unchanged_readonly(
-    number: OperationNumber,
-    parameter: ParamRegR<'_>,
-) -> RetReg {
-    let ret;
-    #[cfg(not(debug_assertions))]
-    unsafe {
-        asm!(
-            trap!(),
-            inout("a2") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
-            in("a3") parameter.0, // PARAMETER REGISTER
-            options(nostack, preserves_flags, readonly),
-        );
-    }
-    #[cfg(debug_assertions)]
-    unsafe {
-        let param_new;
-        asm!(
-            trap!(),
-            inout("a2") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
-            inout("a3") parameter.0 => param_new, // PARAMETER REGISTER
-            options(nostack, preserves_flags, readonly),
-        );
-        assert_eq!(parameter.0, param_new);
     }
     RetReg(ret)
 }
