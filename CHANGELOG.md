@@ -12,6 +12,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+- Fix `sys::arm_compat::sys_heapinfo` bug.
+
 ## [0.1.26] - 2026-11-29
 
 - Add `experimental::env::args_in`, which reads arguments directly into a caller-provided buffer. This can reduce stack usage compared to `args`, especially for large buffers. ([#36](https://github.com/taiki-e/semihosting/pull/36), thanks @CordlessCoder)

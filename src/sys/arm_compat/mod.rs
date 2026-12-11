@@ -23,6 +23,7 @@ pub mod syscall;
 use core::{
     ffi::{CStr, c_void},
     mem::{self, MaybeUninit},
+    ptr,
 };
 
 use self::syscall::{
@@ -377,15 +378,28 @@ unsafe fn get_cmdline(cmdline: &mut CommandLine) -> io::Result<()> {
 /// [SYS_HEAPINFO (0x16)](https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-heapinfo-0x16)
 pub fn sys_heapinfo() -> HeapInfo {
     let mut buf: HeapInfo = unsafe { mem::zeroed() };
+    // The semihosting specification passes a pointer to a pointer. Some implementations write all
+    // four words directly to the argument block.
+    // https://github.com/blackmagic-debug/blackmagic/blob/v2.0.0/src/target/semihosting.c#L788-L797
+    let ptr = ptr::addr_of_mut!(buf).cast::<c_void>();
+    let mut block = HeapInfo { heap_base: ptr, ..buf };
     // |                    | on success      | on failure      |                 |
     // | ------------------ | --------------- | --------------- | --------------- |
     // | RETURN REGISTER    | ? (unmentioned) | ? (unmentioned) |                 |
     // | PARAMETER REGISTER | - (unchanged)   | - (unmentioned) | param_unchanged |
     // | buf                | updated         | - (unmentioned) |                 |
     unsafe {
-        syscall_param_unchanged(OperationNumber::SYS_HEAPINFO, ParamRegW::ref_(&mut buf));
+        syscall_param_unchanged(OperationNumber::SYS_HEAPINFO, ParamRegW::ref_(&mut block));
     }
-    buf
+    if block.heap_base == ptr
+        && block.heap_limit.is_null()
+        && block.stack_base.is_null()
+        && block.stack_limit.is_null()
+    {
+        buf
+    } else {
+        block
+    }
 }
 
 /// [SYS_ISERROR (0x08)](https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-iserror-0x08)

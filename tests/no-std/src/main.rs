@@ -352,11 +352,13 @@ fn run() {
         println!("sys_clock: {}", sys_clock().unwrap());
         println!("sys_elapsed: {}", sys_elapsed().unwrap());
         let HeapInfo { heap_base, heap_limit, stack_base, stack_limit } = sys_heapinfo();
-        // TODO(arm_compat):
-        assert_eq!(heap_base, ptr::null_mut());
-        assert_eq!(heap_limit, ptr::null_mut());
-        assert_eq!(stack_base, ptr::null_mut());
+        assert_ne!(heap_base, ptr::null_mut());
+        assert_ne!(heap_limit, ptr::null_mut());
+        assert_ne!(stack_base, ptr::null_mut());
+        #[cfg(feature = "qemu-user")]
         assert_eq!(stack_limit, ptr::null_mut());
+        #[cfg(feature = "qemu-system")]
+        assert_eq!(stack_limit, heap_base);
         assert_eq!(sys_iserror(isize::MAX), false);
         assert_eq!(sys_iserror(1), false);
         assert_eq!(sys_iserror(0), false);
