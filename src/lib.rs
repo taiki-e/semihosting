@@ -332,10 +332,7 @@ extern crate std;
 #[macro_use]
 mod utils;
 
-#[cfg(any(
-    feature = "panic-unwind",
-    all(feature = "random", any(target_has_atomic = "32", feature = "portable-atomic")),
-))]
+#[cfg(feature = "panic-unwind")]
 cfg_sel!({
     #[cfg(feature = "portable-atomic")]
     {

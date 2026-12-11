@@ -18,7 +18,7 @@ fn init() -> io::Result<OwnedFd> {
 cfg_sel!({
     #[cfg(any(target_has_atomic = "32", feature = "portable-atomic"))]
     {
-        use self::once::OnceOwnedFd;
+        use super::once::OnceOwnedFd;
         static DEVICE: OnceOwnedFd = OnceOwnedFd::none();
         pub(crate) fn fill_bytes(bytes: &mut [MaybeUninit<u8>]) -> io::Result<&mut [u8]> {
             let fd = DEVICE.get_or_try_init(init)?;
@@ -53,65 +53,5 @@ fn read_exact_uninit<'a>(
         Ok(unsafe { slice_assume_init_mut(buf) })
     } else {
         Err(io::Error::READ_EXACT_EOF)
-    }
-}
-
-#[cfg(any(target_has_atomic = "32", feature = "portable-atomic"))]
-mod once {
-    use crate::{
-        atomic::{AtomicI32, Ordering},
-        fd::{BorrowedFd, OwnedFd},
-        io,
-    };
-    const INIT: i32 = -1;
-    #[repr(transparent)]
-    pub(super) struct OnceOwnedFd(AtomicI32);
-    impl OnceOwnedFd {
-        pub(super) const fn none() -> Self {
-            Self(AtomicI32::new(INIT))
-        }
-        #[inline]
-        fn get(&self) -> Option<BorrowedFd<'_>> {
-            let fd = self.0.load(Ordering::Acquire);
-            // SAFETY: we set non -1 value only from OwnedFd and close it only from Drop.
-            if fd == INIT { None } else { Some(unsafe { BorrowedFd::borrow_raw(fd) }) }
-        }
-        #[inline]
-        pub(super) fn get_or_try_init(
-            &self,
-            f: impl FnOnce() -> io::Result<OwnedFd>,
-        ) -> io::Result<BorrowedFd<'_>> {
-            if let Some(fd) = self.get() {
-                return Ok(fd);
-            }
-            self.try_init(f)
-        }
-        #[cold]
-        fn try_init(&self, f: impl FnOnce() -> io::Result<OwnedFd>) -> io::Result<BorrowedFd<'_>> {
-            let fd = f()?;
-            if let Some(fd) = self.get() {
-                return Ok(fd);
-            }
-            let fd = fd.into_raw_fd();
-            match self.0.compare_exchange(INIT, fd, Ordering::Release, Ordering::Acquire) {
-                // SAFETY: we set non -1 value only from OwnedFd and close it only from Drop.
-                Ok(_) => Ok(unsafe { BorrowedFd::borrow_raw(fd) }),
-                Err(new_fd) => {
-                    // SAFETY: fd is from OwnedFd and will never referred from others since CAS failed.
-                    drop(unsafe { OwnedFd::from_raw_fd(fd) });
-                    // SAFETY: we set non -1 value only from OwnedFd and close it only from Drop.
-                    Ok(unsafe { BorrowedFd::borrow_raw(new_fd) })
-                }
-            }
-        }
-    }
-    impl Drop for OnceOwnedFd {
-        fn drop(&mut self) {
-            let fd = *self.0.get_mut();
-            if fd != INIT {
-                // SAFETY: we set non -1 value only from OwnedFd and close it only from Drop.
-                drop(unsafe { OwnedFd::from_raw_fd(fd) });
-            }
-        }
     }
 }

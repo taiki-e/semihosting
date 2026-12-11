@@ -80,6 +80,9 @@ pub mod mips;
 #[cfg(feature = "args")]
 pub(crate) mod env;
 mod errno;
+#[cfg(any(target_has_atomic = "32", feature = "portable-atomic"))]
+#[cfg(feature = "random")]
+mod once;
 #[cfg(feature = "random")]
 pub(crate) mod random;
 mod reg;
