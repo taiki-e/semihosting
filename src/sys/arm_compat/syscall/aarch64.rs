@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
+// Do not use `nostack` because QEMU uses space below SP for SYS_READC and GDB's SYS_FLEN buffer.
+// https://github.com/qemu/qemu/blob/v11.1.4/semihosting/arm-compat-semi.c#L296-L306
+// https://github.com/qemu/qemu/blob/v11.1.4/semihosting/arm-compat-semi.c#L494-L496
+
 use core::arch::asm;
 
 use super::{OperationNumber, ParamRegR, ParamRegW, RetReg};
@@ -22,7 +26,7 @@ pub unsafe fn syscall(number: OperationNumber, parameter: ParamRegW<'_>) -> RetR
             // the PARAMETER REGISTER may be changed.
             inout("x1") parameter.0 => _, // PARAMETER REGISTER
             lateout("x0") ret, // RETURN REGISTER
-            options(nostack, preserves_flags),
+            options(preserves_flags),
         );
     }
     RetReg(ret)
@@ -40,7 +44,7 @@ pub unsafe fn syscall_readonly(number: OperationNumber, parameter: ParamRegR<'_>
             // the PARAMETER REGISTER may be changed.
             inout("x1") parameter.0 => _, // PARAMETER REGISTER
             lateout("x0") ret, // RETURN REGISTER
-            options(nostack, preserves_flags, readonly),
+            options(preserves_flags, readonly),
         );
     }
     RetReg(ret)
@@ -59,7 +63,7 @@ pub(crate) unsafe fn syscall_param_unchanged(
             in("w0") number.0, // OPERATION NUMBER REGISTER
             in("x1") parameter.0, // PARAMETER REGISTER
             lateout("x0") ret, // RETURN REGISTER
-            options(nostack, preserves_flags),
+            options(preserves_flags),
         );
     }
     #[cfg(debug_assertions)]
@@ -70,7 +74,7 @@ pub(crate) unsafe fn syscall_param_unchanged(
             in("w0") number.0, // OPERATION NUMBER REGISTER
             inout("x1") parameter.0 => param_new, // PARAMETER REGISTER
             lateout("x0") ret, // RETURN REGISTER
-            options(nostack, preserves_flags),
+            options(preserves_flags),
         );
         assert_eq!(parameter.0, param_new);
     }
@@ -90,7 +94,7 @@ pub(crate) unsafe fn syscall_param_unchanged_readonly(
             in("w0") number.0, // OPERATION NUMBER REGISTER
             in("x1") parameter.0, // PARAMETER REGISTER
             lateout("x0") ret, // RETURN REGISTER
-            options(nostack, preserves_flags, readonly),
+            options(preserves_flags, readonly),
         );
     }
     #[cfg(debug_assertions)]
@@ -101,7 +105,7 @@ pub(crate) unsafe fn syscall_param_unchanged_readonly(
             in("w0") number.0, // OPERATION NUMBER REGISTER
             inout("x1") parameter.0 => param_new, // PARAMETER REGISTER
             lateout("x0") ret, // RETURN REGISTER
-            options(nostack, preserves_flags, readonly),
+            options(preserves_flags, readonly),
         );
         assert_eq!(parameter.0, param_new);
     }
@@ -122,7 +126,7 @@ pub(crate) unsafe fn syscall_noreturn_readonly(
                 "b 2b",
             in("w0") number.0, // OPERATION NUMBER REGISTER
             in("x1") parameter.0, // PARAMETER REGISTER
-            options(nostack, noreturn, preserves_flags, readonly),
+            options(noreturn, preserves_flags, readonly),
         )
     }
 }

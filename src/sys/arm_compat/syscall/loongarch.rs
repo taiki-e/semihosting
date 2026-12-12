@@ -27,7 +27,7 @@ pub unsafe fn syscall(number: OperationNumber, parameter: ParamRegW<'_>) -> RetR
             // Use inout because operation such as SYS_ELAPSED suggest that
             // PARAMETER REGISTER may be changed.
             inout("$a1") parameter.0 => _, // PARAMETER REGISTER
-            options(nostack, preserves_flags),
+            options(preserves_flags),
         );
     }
     RetReg(ret)
@@ -44,7 +44,7 @@ pub unsafe fn syscall_readonly(number: OperationNumber, parameter: ParamRegR<'_>
             // Use inout because operation such as SYS_ELAPSED suggest that
             // PARAMETER REGISTER may be changed.
             inout("$a1") parameter.0 => _, // PARAMETER REGISTER
-            options(nostack, preserves_flags, readonly),
+            options(preserves_flags, readonly),
         );
     }
     RetReg(ret)
@@ -62,7 +62,7 @@ pub(crate) unsafe fn syscall_param_unchanged(
             trap!(),
             inout("$a0") number.0 as usize => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             in("$a1") parameter.0, // PARAMETER REGISTER
-            options(nostack, preserves_flags),
+            options(preserves_flags),
         );
     }
     #[cfg(debug_assertions)]
@@ -72,7 +72,7 @@ pub(crate) unsafe fn syscall_param_unchanged(
             trap!(),
             inout("$a0") number.0 as usize => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             inout("$a1") parameter.0 => param_new, // PARAMETER REGISTER
-            options(nostack, preserves_flags),
+            options(preserves_flags),
         );
         assert_eq!(parameter.0, param_new);
     }
@@ -91,7 +91,7 @@ pub(crate) unsafe fn syscall_param_unchanged_readonly(
             trap!(),
             inout("$a0") number.0 as usize => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             in("$a1") parameter.0, // PARAMETER REGISTER
-            options(nostack, preserves_flags, readonly),
+            options(preserves_flags, readonly),
         );
     }
     #[cfg(debug_assertions)]
@@ -101,7 +101,7 @@ pub(crate) unsafe fn syscall_param_unchanged_readonly(
             trap!(),
             inout("$a0") number.0 as usize => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             inout("$a1") parameter.0 => param_new, // PARAMETER REGISTER
-            options(nostack, preserves_flags, readonly),
+            options(preserves_flags, readonly),
         );
         assert_eq!(parameter.0, param_new);
     }
@@ -122,7 +122,7 @@ pub(crate) unsafe fn syscall_noreturn_readonly(
                 "b 2b",
             in("$a0") number.0 as usize, // OPERATION NUMBER REGISTER
             in("$a1") parameter.0, // PARAMETER REGISTER
-            options(nostack, noreturn, preserves_flags, readonly),
+            options(noreturn, preserves_flags, readonly),
         )
     }
 }
