@@ -218,6 +218,11 @@ pub fn sys_elapsed() -> io::Result<u64> {
 }
 
 /// [SYS_ERRNO (0x13)](https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-errno-0x13)
+///
+/// # Debugger-specific behavior
+///
+/// OpenOCD can [return the value invalid as host's errno](https://github.com/openocd-org/openocd/blob/v0.12.0/src/target/semihosting_common.c#L139)
+/// when previous operations never sets the errno.
 pub fn sys_errno() -> io::RawOsError {
     // |                    | always          |                 |
     // | ------------------ | --------------- | --------------- |
@@ -441,6 +446,12 @@ pub fn sys_istty(fd: BorrowedFd<'_>) -> io::Result<bool> {
 }
 
 /// [SYS_OPEN (0x01)](https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-open-0x01)
+///
+/// # Debugger-specific behavior
+///
+/// The semihosting specification says that returned fd is nonzero, but [pyOCD](https://github.com/pyocd/pyOCD/blob/v0.47.0/pyocd/debug/semihost.py#L73-L78)
+/// and [OpenOCD with GDB File-I/O](https://github.com/openocd-org/openocd/blob/v0.12.0/src/target/semihosting_common.c#L878)
+/// return 0 for stdin.
 pub fn sys_open(path: &CStr, mode: OpenMode) -> io::Result<OwnedFd> {
     let block =
         [ParamRegR::c_str(path), ParamRegR::unsigned(mode as usize), ParamRegR::c_str_len(path)];
@@ -453,10 +464,7 @@ pub fn sys_open(path: &CStr, mode: OpenMode) -> io::Result<OwnedFd> {
         syscall_param_unchanged_readonly(OperationNumber::SYS_OPEN, ParamRegR::block(&block))
     };
     match ret.raw_fd() {
-        Some(fd) => {
-            debug_assert_ne!(ret.unsigned(), 0);
-            Ok(unsafe { OwnedFd::from_raw_fd(fd) })
-        }
+        Some(fd) => Ok(unsafe { OwnedFd::from_raw_fd(fd) }),
         None => Err(from_errno()),
     }
 }
@@ -513,6 +521,12 @@ pub(crate) fn read_uninit<'a>(
 }
 
 /// [SYS_READC (0x07)](https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-readc-0x07)
+///
+/// # Debugger-specific behavior
+///
+/// The semihosting specification says that returned value is the byte read from the console, but
+/// OpenOCD [may return a value that has not been entered](https://github.com/openocd-org/openocd/blob/v0.12.0/src/target/semihosting_common.c#L286)
+/// if fails to read.
 pub fn sys_readc() -> u8 {
     // |                    | always          |                 |
     // | ------------------ | --------------- | --------------- |
