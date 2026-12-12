@@ -12,6 +12,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+## [0.1.27] - 2026-12-12
+
 - Fix bug in check for seeking outside the current extent of the file object on Arm-compatible targets. ([374b53c](https://github.com/taiki-e/semihosting/commit/374b53c9e76dd819c96252e182f5be5efe15bfa8))
 
   Note: This may cause previously successful seeks to fail if the host's semihosting implementation returns an incorrect value for `SYS_FLEN`.
@@ -200,7 +202,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 Initial release
 
-[Unreleased]: https://github.com/taiki-e/semihosting/compare/v0.1.26...HEAD
+[Unreleased]: https://github.com/taiki-e/semihosting/compare/v0.1.27...HEAD
+[0.1.27]: https://github.com/taiki-e/semihosting/compare/v0.1.26...v0.1.27
 [0.1.26]: https://github.com/taiki-e/semihosting/compare/v0.1.25...v0.1.26
 [0.1.25]: https://github.com/taiki-e/semihosting/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/taiki-e/semihosting/compare/v0.1.23...v0.1.24
