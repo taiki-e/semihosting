@@ -6,20 +6,14 @@
 #[macro_export]
 macro_rules! print {
     ($($tt:tt)*) => {
-        if let $crate::__private::Ok(mut stdout) = $crate::io::stdout() {
-            use $crate::io::Write as _;
-            let _ = $crate::__private::write!(stdout, $($tt)*);
-        }
+        $crate::__private::write!($crate::__private::Writer($crate::io::stdout()), $($tt)*)
     };
 }
 #[cfg(feature = "stdio")]
 #[macro_export]
 macro_rules! println {
     ($($tt:tt)*) => {
-        if let $crate::__private::Ok(mut stdout) = $crate::io::stdout() {
-            use $crate::io::Write as _;
-            let _ = $crate::__private::writeln!(stdout, $($tt)*);
-        }
+        $crate::__private::writeln!($crate::__private::Writer($crate::io::stdout()), $($tt)*)
     };
 }
 
@@ -27,20 +21,14 @@ macro_rules! println {
 #[macro_export]
 macro_rules! eprint {
     ($($tt:tt)*) => {
-        if let $crate::__private::Ok(mut stderr) = $crate::io::stderr() {
-            use $crate::io::Write as _;
-            let _ = $crate::__private::write!(stderr, $($tt)*);
-        }
+        $crate::__private::write!($crate::__private::Writer($crate::io::stderr()), $($tt)*)
     };
 }
 #[cfg(feature = "stdio")]
 #[macro_export]
 macro_rules! eprintln {
     ($($tt:tt)*) => {
-        if let $crate::__private::Ok(mut stderr) = $crate::io::stderr() {
-            use $crate::io::Write as _;
-            let _ = $crate::__private::writeln!(stderr, $($tt)*);
-        }
+        $crate::__private::writeln!($crate::__private::Writer($crate::io::stderr()), $($tt)*)
     };
 }
 
@@ -51,20 +39,39 @@ macro_rules! dbg {
         $crate::eprintln!("[{}:{}]", $crate::__private::file!(), $crate::__private::line!())
     };
     ($val:expr $(,)?) => {
-        match $val {
-            tmp => {
-                $crate::eprintln!(
-                    "[{}:{}] {} = {:#?}",
-                    $crate::__private::file!(),
-                    $crate::__private::line!(),
-                    $crate::__private::stringify!($val),
-                    &tmp,
-                );
-                tmp
-            }
-        }
+        $crate::__private::dbg(
+            $val,
+            $crate::__private::file!(),
+            $crate::__private::line!(),
+            $crate::__private::stringify!($val),
+        ).0
     };
     ($($val:expr),+ $(,)?) => {
         ($($crate::dbg!($val)),+,)
     };
+}
+
+#[cfg(feature = "stdio")]
+#[doc(hidden)]
+#[derive(Debug)]
+#[allow(clippy::exhaustive_structs)] // Not public API.
+pub struct Writer<W>(pub crate::io::Result<W>);
+
+#[cfg(feature = "stdio")]
+impl<W: crate::io::Write> Writer<W> {
+    #[inline]
+    pub fn write_fmt(self, args: core::fmt::Arguments<'_>) {
+        if let Ok(mut writer) = self.0 {
+            let _ = crate::io::Write::write_fmt(&mut writer, args);
+        }
+    }
+}
+
+#[cfg(feature = "stdio")]
+#[doc(hidden)]
+#[inline]
+pub fn dbg<T: core::fmt::Debug>(value: T, file: &str, line: u32, expr: &str) -> (T,) {
+    eprintln!("[{file}:{line}] {expr} = {value:#?}");
+    // Return a tuple to allow coercion.
+    (value,)
 }

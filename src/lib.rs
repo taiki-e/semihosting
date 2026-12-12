@@ -375,14 +375,11 @@ mod sealed {
 #[doc(hidden)]
 pub mod __private {
     #[doc(hidden)]
-    pub use core::{
-        concat,
-        ffi::CStr,
-        file, line,
-        result::Result::{Err, Ok},
-        stringify, write, writeln,
-    };
+    pub use core::{concat, ffi::CStr, file, line, stringify, write, writeln};
 
     #[doc(hidden)]
     pub use crate::c_str::const_c_str_check;
+    #[cfg(feature = "stdio")]
+    #[doc(hidden)]
+    pub use crate::macros::{Writer, dbg};
 }

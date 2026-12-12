@@ -147,6 +147,7 @@ fn run() {
             assert_eq!(s, "in\n");
         }
         dbg!(());
+        let _: &dyn core::fmt::Display = dbg!(&1);
         println!("ok");
     }
     {
