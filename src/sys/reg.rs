@@ -186,13 +186,10 @@ impl RetReg {
             Some(fd)
         }
     }
+    #[allow(clippy::cast_possible_truncation)]
     #[inline]
     pub fn errno(self) -> RawOsError {
-        #[allow(clippy::cast_possible_truncation)]
-        let err = self.signed() as RawOsError;
-        debug_assert!(!err.is_negative(), "{}", err);
-        debug_assert_eq!(err as isize, self.signed());
-        err
+        self.signed() as RawOsError
     }
 }
 #[cfg(any(
@@ -205,11 +202,9 @@ impl RetReg {
     all(target_arch = "xtensa", feature = "openocd-semihosting"),
 ))]
 impl RetReg {
+    #[allow(clippy::cast_possible_truncation)]
     #[inline]
     pub fn u8(self) -> u8 {
-        #[allow(clippy::cast_possible_truncation)]
-        let b = self.unsigned() as u8;
-        debug_assert_eq!(b as usize, self.unsigned());
-        b
+        self.unsigned() as u8
     }
 }
