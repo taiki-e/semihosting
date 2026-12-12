@@ -7,14 +7,6 @@ cfg_sel!({
     // M-profile architecture
     #[cfg(any(target_feature = "mclass", semihosting_target_feature = "mclass"))]
     {
-        macro_rules! asm_trap {
-            (options($($options:tt)*), $($tt:tt)*) => {
-                core::arch::asm!(
-                    $($tt)*
-                    options($($options)*),
-                )
-            };
-        }
         // T32
         macro_rules! trap {
             () => {
@@ -39,14 +31,6 @@ cfg_sel!({
     // > SVC mechanisms within the same executable.
     #[cfg(feature = "trap-hlt")]
     {
-        macro_rules! asm_trap {
-            (options($($options:tt)*), $($tt:tt)*) => {
-                core::arch::asm!(
-                    $($tt)*
-                    options($($options)*),
-                )
-            };
-        }
         // T32
         #[cfg(any(target_feature = "thumb-mode", semihosting_target_feature = "thumb-mode"))]
         macro_rules! trap {
@@ -65,19 +49,6 @@ cfg_sel!({
     // SVC
     #[cfg(else)]
     {
-        macro_rules! asm_trap {
-            (options($($options:tt)*), $($tt:tt)*) => {
-                core::arch::asm!(
-                    $($tt)*
-                    // SVC clobbers LR when called from Supervisor mode and when the SVC exception
-                    // is really taken instead of being intercepted by an emulator.
-                    // See also TakeSVCException() pseudocode in ARM Architecture Reference Manual
-                    // ARMv7-A and ARMv7-R edition.
-                    out("lr") _,
-                    options($($options)*),
-                )
-            };
-        }
         // T32
         #[cfg(any(target_feature = "thumb-mode", semihosting_target_feature = "thumb-mode"))]
         macro_rules! trap {
@@ -94,6 +65,30 @@ cfg_sel!({
         }
     }
 });
+
+#[cfg(any(target_feature = "mclass", semihosting_target_feature = "mclass"))]
+macro_rules! asm_trap {
+    (options($($options:tt)*), $($tt:tt)*) => {
+        core::arch::asm!(
+            $($tt)*
+            options($($options)*),
+        )
+    };
+}
+#[cfg(not(any(target_feature = "mclass", semihosting_target_feature = "mclass")))]
+macro_rules! asm_trap {
+    (options($($options:tt)*), $($tt:tt)*) => {
+        core::arch::asm!(
+            $($tt)*
+            // trap!() clobbers LR when called from Supervisor mode (SVC) / Undefined mode (HLT) and
+            // when the exception is really taken instead of being intercepted by an emulator.
+            // See also TakeSVCException()/TakeUndefInstrException() pseudocode in ARM Architecture
+            // Reference Manual ARMv7-A and ARMv7-R edition.
+            out("lr") _,
+            options($($options)*),
+        )
+    };
+}
 
 /// Raw semihosting call with a parameter that will be read + modified by the host.
 #[inline]
