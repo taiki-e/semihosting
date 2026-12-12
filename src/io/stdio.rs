@@ -115,6 +115,9 @@ pub trait IsTerminal: crate::sealed::Sealed {
     /// | AArch64, Arm, RISC-V, LoongArch, Xtensa (openocd-semihosting) | [SYS_ISTTY]      |
     /// | MIPS32, MIPS64                                                | UHI_fstat        |
     ///
+    /// MIPS UHI has no direct equivalent of `isatty`, so all character devices
+    /// (including, for example, `/dev/null`) are treated as terminals.
+    ///
     /// [SYS_ISTTY]: https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-istty-0x09
     ///
     /// **Disclaimer:** These semihosting calls might change over time.

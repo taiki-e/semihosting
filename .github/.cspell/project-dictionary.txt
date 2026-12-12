@@ -21,6 +21,7 @@ FLEN
 fstat
 heapinfo
 IFCHR
+IFMT
 Ireason
 IRGRP
 IROTH
