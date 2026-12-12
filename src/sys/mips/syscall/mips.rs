@@ -26,7 +26,7 @@ pub unsafe fn syscall0(op: OperationCode) -> (RetReg, RetReg) {
             out("$4") _,
             out("$5") _,
             in("$25") op.0,
-            options(nostack, readonly),
+            options(readonly),
         );
     }
     (RetReg(r1), RetReg(r2))
@@ -70,7 +70,7 @@ pub unsafe fn syscall1_readonly(op: OperationCode, arg1: ParamRegR<'_>) -> (RetR
             inout("$4") arg1.0 => _,
             out("$5") _,
             in("$25") op.0,
-            options(nostack, readonly),
+            options(readonly),
         );
     }
     (RetReg(r1), RetReg(r2))
@@ -91,7 +91,7 @@ pub(crate) unsafe fn syscall1_noreturn_readonly(op: OperationCode, arg1: ParamRe
             in("$2") 1_usize,
             in("$4") arg1.0,
             in("$25") op.0,
-            options(nostack, noreturn, preserves_flags, readonly),
+            options(noreturn, preserves_flags, readonly),
         )
     }
 }
@@ -142,7 +142,7 @@ pub unsafe fn syscall2_readonly(
             inout("$4") arg1.0 => _,
             inout("$5") arg2.0 => _,
             in("$25") op.0,
-            options(nostack, readonly),
+            options(readonly),
         );
     }
     (RetReg(r1), RetReg(r2))
@@ -198,7 +198,7 @@ pub unsafe fn syscall3_readonly(
             inout("$5") arg2.0 => _,
             in("$6") arg3.0,
             in("$25") op.0,
-            options(nostack, readonly),
+            options(readonly),
         );
     }
     (RetReg(r1), RetReg(r2))
@@ -258,7 +258,7 @@ pub unsafe fn syscall4_readonly(
             in("$6") arg3.0,
             in("$7") arg4.0,
             in("$25") op.0,
-            options(nostack, readonly),
+            options(readonly),
         );
     }
     (RetReg(r1), RetReg(r2))

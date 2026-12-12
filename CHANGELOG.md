@@ -18,6 +18,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 - Fix bug in 32-bit Arm semihosting calls when called from Supervisor mode and when the SVC exception is really taken instead of being intercepted by an emulator. ([0c610ca](https://github.com/taiki-e/semihosting/commit/0c610cabe20aa2edf1253fd78994412560d7a413))
 
+- Fix bug in `SYS_READC` with QEMU and `SYS_FLEN` (used in `File::metadata` and `File::seek`) with QEMU+GDB.
+
 - Fix `sys::arm_compat::sys_heapinfo` bug. ([3d7d576](https://github.com/taiki-e/semihosting/commit/3d7d5765e74c69e68f98abd58ca5fc1b02f86020))
 
 - Fix `experimental::random` bug. ([eed028c](https://github.com/taiki-e/semihosting/commit/eed028c65592d93ece2a5f22e7b58c68553cd7d2))

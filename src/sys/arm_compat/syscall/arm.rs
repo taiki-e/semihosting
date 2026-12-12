@@ -101,7 +101,7 @@ pub unsafe fn syscall(number: OperationNumber, parameter: ParamRegW<'_>) -> RetR
     let ret;
     unsafe {
         asm_trap!(
-            options(nostack, preserves_flags),
+            options(preserves_flags),
             trap!(),
             inout("r0") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             // Use inout because operation such as SYS_ELAPSED suggest that
@@ -118,7 +118,7 @@ pub unsafe fn syscall_readonly(number: OperationNumber, parameter: ParamRegR<'_>
     let ret;
     unsafe {
         asm_trap!(
-            options(nostack, preserves_flags, readonly),
+            options(preserves_flags, readonly),
             trap!(),
             inout("r0") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             // Use inout because operation such as SYS_ELAPSED suggest that
@@ -138,7 +138,7 @@ pub(crate) unsafe fn syscall_param_unchanged(
     #[cfg(not(debug_assertions))]
     unsafe {
         asm_trap!(
-            options(nostack, preserves_flags),
+            options(preserves_flags),
             trap!(),
             inout("r0") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             in("r1") parameter.0, // PARAMETER REGISTER
@@ -148,7 +148,7 @@ pub(crate) unsafe fn syscall_param_unchanged(
     unsafe {
         let param_new;
         asm_trap!(
-            options(nostack, preserves_flags),
+            options(preserves_flags),
             trap!(),
             inout("r0") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             inout("r1") parameter.0 => param_new, // PARAMETER REGISTER
@@ -167,7 +167,7 @@ pub(crate) unsafe fn syscall_param_unchanged_readonly(
     #[cfg(not(debug_assertions))]
     unsafe {
         asm_trap!(
-            options(nostack, preserves_flags, readonly),
+            options(preserves_flags, readonly),
             trap!(),
             inout("r0") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             in("r1") parameter.0, // PARAMETER REGISTER
@@ -177,7 +177,7 @@ pub(crate) unsafe fn syscall_param_unchanged_readonly(
     unsafe {
         let param_new;
         asm_trap!(
-            options(nostack, preserves_flags, readonly),
+            options(preserves_flags, readonly),
             trap!(),
             inout("r0") number.0 => ret, // OPERATION NUMBER REGISTER => RETURN REGISTER
             inout("r1") parameter.0 => param_new, // PARAMETER REGISTER
@@ -201,7 +201,7 @@ pub(crate) unsafe fn syscall_noreturn_readonly(
                 "b 2b",
             in("r0") number.0, // OPERATION NUMBER REGISTER
             in("r1") parameter.0, // PARAMETER REGISTER
-            options(nostack, noreturn, preserves_flags, readonly),
+            options(noreturn, preserves_flags, readonly),
         )
     }
 }
