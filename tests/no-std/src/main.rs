@@ -150,6 +150,9 @@ fn run() {
             assert_eq!(s, "in\n");
         }
         dbg!(());
+        let _: &dyn core::fmt::Display = dbg!(&1);
+        let x = core::cell::RefCell::new(0);
+        let _ = (println!("{}", x.borrow()), x.borrow_mut());
         println!("ok");
     }
     {
