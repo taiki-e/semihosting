@@ -16,17 +16,17 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
   Note: This may cause previously successful seeks to fail if the host's semihosting implementation returns an incorrect value for `SYS_FLEN`.
 
-- Fix bug in 32-bit Arm semihosting calls when called from Supervisor mode and when the SVC exception is really taken instead of being intercepted by an emulator. ([0c610ca](https://github.com/taiki-e/semihosting/commit/0c610cabe20aa2edf1253fd78994412560d7a413))
+- Fix bug in 32-bit Arm semihosting calls when called from Supervisor mode (without `trap-hlt` feature) or Undefined mode (with `trap-hlt` feature) and when the exception is really taken instead of being intercepted by an emulator. ([0c610ca](https://github.com/taiki-e/semihosting/commit/0c610cabe20aa2edf1253fd78994412560d7a413), [1367e34](https://github.com/taiki-e/semihosting/commit/1367e34e2039372cdaa0757af4080022c924b7f2))
 
-- Fix bug in `SYS_READC` with QEMU and `SYS_FLEN` (used in `File::metadata` and `File::seek`) with QEMU+GDB.
+- Fix bug in `SYS_READC` with QEMU and `SYS_FLEN` (used in `File::metadata` and `File::seek`) with QEMU+GDB. ([75a1c35](https://github.com/taiki-e/semihosting/commit/75a1c3591e04c45888ca8604d871969409c09a2d))
 
 - Fix `sys::arm_compat::sys_heapinfo` bug. ([3d7d576](https://github.com/taiki-e/semihosting/commit/3d7d5765e74c69e68f98abd58ca5fc1b02f86020))
 
 - Fix `experimental::random` bug. ([eed028c](https://github.com/taiki-e/semihosting/commit/eed028c65592d93ece2a5f22e7b58c68553cd7d2))
 
-- Reject invalid input in `sys::mips::mips_plog`.
+- Reject invalid input in `sys::mips::mips_plog`. ([96bd64c](https://github.com/taiki-e/semihosting/commit/96bd64c189f31a913efa9702bda37af0e7712033))
 
-- Remove some debug assertions that might trigger in environments other than QEMU.
+- Remove some debug assertions that might trigger in environments other than QEMU. ([127a8ea](https://github.com/taiki-e/semihosting/commit/127a8eaa313179c520d829c2d915d7aa77db5062))
 
   These were based on the semihosting specification, but we found that the specification were being ignored some cases in OpenOCD and pyOCD.
 
