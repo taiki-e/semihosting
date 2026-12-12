@@ -151,10 +151,15 @@ const STDOUT_FILENO: RawFd = 1; // /dev/stdout
 const STDERR_FILENO: RawFd = 2; // /dev/stderr
 
 #[inline]
+fn is_stdio(fd: RawFd) -> bool {
+    matches!(fd, STDIN_FILENO | STDOUT_FILENO | STDERR_FILENO)
+}
+
+#[inline]
 pub(crate) fn should_close(fd: RawFd) -> bool {
     // In UHI, stdio streams are open by default, and shouldn't closed.
     // Note that UHI_open can return these shared descriptors even without the stdio feature.
-    !matches!(fd, STDIN_FILENO | STDOUT_FILENO | STDERR_FILENO)
+    !is_stdio(fd)
 }
 
 #[test]
@@ -181,6 +186,11 @@ pub(crate) fn read_uninit<'a>(
     buf: &'a mut [MaybeUninit<u8>],
 ) -> io::Result<(&'a mut [u8], &'a mut [MaybeUninit<u8>])> {
     let len = buf.len();
+    // QEMU waits for console input even for a zero-byte read.
+    // https://github.com/qemu/qemu/blob/v11.1.4/semihosting/console.c#L100
+    if len == 0 && is_stdio(fd.as_raw_fd()) {
+        return Ok((&mut [], buf));
+    }
     let (res, errno) = unsafe {
         syscall3(
             OperationCode::UHI_READ,
@@ -201,6 +211,11 @@ pub(crate) fn read_uninit<'a>(
 /// UHI_write
 /// (Equivalent to [`sys::write`](crate::sys::write))
 pub fn mips_write(fd: BorrowedFd<'_>, buf: &[u8]) -> io::Result<usize> {
+    // QEMU treats a zero-byte console write as an error.
+    // https://github.com/qemu/qemu/blob/v11.1.4/semihosting/syscalls.c#L636
+    if buf.is_empty() && is_stdio(fd.as_raw_fd()) {
+        return Ok(0);
+    }
     let (res, errno) = unsafe {
         syscall3_readonly(
             OperationCode::UHI_WRITE,

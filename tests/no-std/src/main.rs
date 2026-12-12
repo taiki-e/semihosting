@@ -114,6 +114,8 @@ fn run() {
         }
         assert_eq!(stdout1.is_terminal(), stdio_is_terminal);
         assert_eq!(stderr1.is_terminal(), stdio_is_terminal);
+        assert_eq!(stdout1.write(&[]).unwrap(), 0);
+        assert_eq!(stderr1.write(&[]).unwrap(), 0);
         stdout1.write_all(b"hello\n").unwrap();
         stdout2.write_all(b"hello\n").unwrap();
         stderr1.write_all(b"world\n").unwrap();
@@ -126,6 +128,7 @@ fn run() {
         assert_eq!(io::stdout().unwrap().as_fd().as_raw_fd(), f1);
 
         let mut stdin = io::stdin().unwrap();
+        assert_eq!(stdin.read(&mut []).unwrap(), 0);
         if cfg!(mips) {
             assert_eq!(stdin.as_fd().as_raw_fd(), 0);
             assert_eq!(stdin.is_terminal(), true);
