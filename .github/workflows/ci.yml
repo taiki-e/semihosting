@@ -131,30 +131,45 @@ jobs:
             done
             "$@"
           }
-          qemu_version=11.1.4-patched.0
+          qemu_version=11.2.0-patched.1
           qemu_dir="${RUNNER_TEMP}"/qemu
           mkdir -p -- "${qemu_dir}/bin"
           printf '%s/bin\n' "${qemu_dir}" >>"${GITHUB_PATH}"
           case "${OS}" in
-            macos*) host=aarch64-macos ;;
+            macos*)
+              host=aarch64-macos
+              qemu_system_hash='0886b8e06d7b5ef9e6d47ec644d2c2e494ddb5871622aceede7c747b693dd5cf'
+              ;;
             windows*)
               host=x86_64-windows
-              sudo() { "$@"; }
+              qemu_system_hash='d230b86087bb9d1ec22b7c133e5ca1b892e8ba6be7498cd61644a10e6acbd422'
               ;;
-            *-arm) host=aarch64-linux ;;
-            *) host=x86_64-linux ;;
+            *-arm)
+              host=aarch64-linux
+              qemu_system_hash='8aeb26825c6a7b35417b7b7f2ac12eafc6b2c555664c2a990677e1ebba835d2a'
+              qemu_user_hash='9c92d0d81e1ab1f9d2855d5767f492bc3180a5bb40ef33a23ed28925aaa80626'
+              ;;
+            *)
+              host=x86_64-linux
+              qemu_system_hash='ce97c7d9e7dc693ed8ab2427c113e8998ba7dc143ed19b89e66b9a378a5574d4'
+              qemu_user_hash='6d665d18b966af494ab46a01ca644d032e936451985e54119cf343288c309188'
+              ;;
           esac
-          retry curl --proto '=https' --tlsv1.2 -fsSL --retry 10 "https://github.com/taiki-e/qemu/releases/download/v${qemu_version}/qemu-system-${host}.tar.zst" \
-            | tar xf - --zstd
-          sudo cp -r -- qemu/. "${qemu_dir}"/
-          rm -rf -- ./qemu
+          retry curl --proto '=https' --tlsv1.2 -fsSL --retry 10 -o qemu-system.tar.zst \
+            "https://github.com/taiki-e/qemu/releases/download/v${qemu_version}/qemu-system-${host}.tar.zst"
+          sha256sum -c - >/dev/null <<<"${qemu_system_hash} *qemu-system.tar.zst"
+          zstd -dc qemu-system.tar.zst | tar xf -
+          cp -r -- qemu/. "${qemu_dir}"/
+          rm -rf -- ./qemu ./qemu-system.tar.zst
           # Patched QEMU for LoongArch semihosting
           printf 'LOONGARCH_QEMU_BIN_DIR=%s/bin\n' "${qemu_dir}" >>"${GITHUB_ENV}"
           if [[ "${host}" == *'-linux' ]]; then
-            retry curl --proto '=https' --tlsv1.2 -fsSL --retry 10 "https://github.com/taiki-e/qemu/releases/download/v${qemu_version}/qemu-user-${host}.tar.zst" \
-              | tar xf - --zstd
-            sudo mv -- qemu-user/bin/qemu-* "${qemu_dir}"/bin/
-            rm -rf -- ./qemu-user
+            retry curl --proto '=https' --tlsv1.2 -fsSL --retry 10 -o qemu-user.tar.zst \
+              "https://github.com/taiki-e/qemu/releases/download/v${qemu_version}/qemu-user-${host}.tar.zst"
+            sha256sum -c - >/dev/null <<<"${qemu_user_hash} *qemu-user.tar.zst"
+            zstd -dc qemu-user.tar.zst | tar xf -
+            mv -- qemu-user/bin/qemu-* "${qemu_dir}"/bin/
+            rm -rf -- ./qemu-user ./qemu-user.tar.zst
             llvm_version=$(rustc -vV | { grep -E '^LLVM version:' || true; } | cut -d' ' -f3)
             llvm_version="${llvm_version%%.*}"
             if [[ "${llvm_version}" -lt 17 ]]; then

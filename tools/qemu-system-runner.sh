@@ -81,7 +81,9 @@ case "${target}" in
     ;;
   # Cortex-M
   thumbv6m-*)
-    qemu_system arm -M lm3s6965evb -cpu cortex-m0
+    # QEMU 11.2 rejects 64 external interrupts of lm3s6965evb on Cortex-M0.
+    # Use 64 KiB RAM to match arm-m.ld.
+    qemu_system arm -M microbit -cpu cortex-m0 -global nrf51-soc.sram-size=65536
     ;;
   thumbv7m-*)
     qemu_system arm -M lm3s6965evb -cpu cortex-m3
