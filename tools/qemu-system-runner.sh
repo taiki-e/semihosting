@@ -62,7 +62,7 @@ esac
 qemu_system() {
   local qemu="${bin_dir}qemu-system-$1"
   shift
-  if "${qemu}" --version | grep -Eq "QEMU emulator version ([8-9]|[1-9][0-9])\."; then
+  if grep -Eq "QEMU emulator version ([8-9]|[1-9][0-9])\." < <("${qemu}" --version); then
     args+=(-audio none)
   fi
   (

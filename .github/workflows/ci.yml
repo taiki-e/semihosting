@@ -36,7 +36,7 @@ concurrency:
 
 jobs:
   tidy:
-    uses: taiki-e/github-actions/.github/workflows/tidy.yml@9e77d7572c2db18432be076a61194ff369d781f4 # 2026.12.9
+    uses: taiki-e/github-actions/.github/workflows/tidy.yml@d5f44f5388e7b81733e9d2117de735eba19057d0 # 2026.12.19
     permissions:
       security-events: write # for github/codeql-action/*
     with:
@@ -50,7 +50,7 @@ jobs:
   # We have some platform-independent code, so test them.
   test:
     needs: tidy
-    uses: taiki-e/github-actions/.github/workflows/rust-test.yml@9e77d7572c2db18432be076a61194ff369d781f4 # 2026.12.9
+    uses: taiki-e/github-actions/.github/workflows/rust-test.yml@d5f44f5388e7b81733e9d2117de735eba19057d0 # 2026.12.19
     permissions:
       security-events: write # for github/codeql-action/*
     with:
@@ -96,7 +96,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
-      - uses: taiki-e/github-actions/free-device-space@9e77d7572c2db18432be076a61194ff369d781f4 # 2026.12.9
+      - uses: taiki-e/github-actions/free-device-space@d5f44f5388e7b81733e9d2117de735eba19057d0 # 2026.12.19
         if: startsWith(matrix.os, 'ubuntu') || matrix.os == ''
       - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
         with:
@@ -159,7 +159,7 @@ jobs:
             "https://github.com/taiki-e/qemu/releases/download/v${qemu_version}/qemu-system-${host}.tar.zst"
           sha256sum -c - >/dev/null <<<"${qemu_system_hash} *qemu-system.tar.zst"
           zstd -dc qemu-system.tar.zst | tar xf -
-          cp -r -- qemu/. "${qemu_dir}"/
+          cp -R -- qemu/. "${qemu_dir}"/
           rm -rf -- ./qemu ./qemu-system.tar.zst
           # Patched QEMU for LoongArch semihosting
           printf 'LOONGARCH_QEMU_BIN_DIR=%s/bin\n' "${qemu_dir}" >>"${GITHUB_ENV}"

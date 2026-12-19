@@ -189,7 +189,7 @@ run() {
       return 0
     fi
     local target_flags=(--target "${PWD}/target-specs/${target}.json")
-    if { cargo ${pre_args[@]+"${pre_args[@]}"} -Z help || true; } | grep -Fq json-target-spec; then
+    if grep -Fq json-target-spec < <(cargo ${pre_args[@]+"${pre_args[@]}"} -Z help || true); then
       target_flags+=(-Z json-target-spec)
     fi
   else
@@ -230,14 +230,14 @@ run() {
           case "${target}" in
             aarch64_be*)
               # broken on pre-11.0 QEMU.
-              if "${qemu_system_bin_dir}qemu-system-aarch64" --version | grep -Eq "QEMU emulator version ([0-9]\.|10\.([01]\.|2\.[^9]))"; then
+              if grep -Eq "QEMU emulator version ([0-9]\.|10\.([01]\.|2\.[^9]))" < <("${qemu_system_bin_dir}qemu-system-aarch64" --version); then
                 info "pre-11.0 QEMU bug on aarch64_be (${target}) with system-mode (skipped)"
                 return 0
               fi
               ;;
             armv8r* | armebv8r* | thumbv8r*)
               # -machine mps3-an536 requires QEMU 9.0.
-              if "${qemu_system_bin_dir}qemu-system-arm" --version | grep -Eq "QEMU emulator version [0-8]\."; then
+              if grep -Eq "QEMU emulator version [0-8]\." < <("${qemu_system_bin_dir}qemu-system-arm" --version); then
                 info "QEMU doesn't support machine for Armv8-R (${target}) on QEMU pre-9.0 (skipped)"
                 return 0
               fi
