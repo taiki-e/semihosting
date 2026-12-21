@@ -4,7 +4,7 @@ set -CeEuo pipefail
 IFS=$'\n\t'
 trap -- 's=$?; printf >&2 "%s\n" "${0##*/}:${LINENO}: \`${BASH_COMMAND}\` exit with ${s}"; exit ${s}' ERR
 trap -- 'printf >&2 "%s\n" "${0##*/}: trapped SIGINT"; exit 1' SIGINT
-cd -- "$(dirname -- "$0")"/..
+CDPATH='' cd -P -- "$(dirname -- "$0")"/..
 
 # USAGE:
 #    ./tools/no-std.sh [+toolchain] [target]...
@@ -303,7 +303,7 @@ run() {
 
   args+=(--features "${runner}")
   (
-    cd -- "${test_dir}"
+    CDPATH='' cd -P -- "${test_dir}"
     case "$(uname -s)" in
       MINGW* | MSYS* | CYGWIN* | Windows_NT) export "CARGO_TARGET_${target_upper}_RUNNER"="bash ${workspace_root}/tools/${runner}-runner.sh ${target}" ;;
       *) export "CARGO_TARGET_${target_upper}_RUNNER"="${workspace_root}/tools/${runner}-runner.sh ${target}" ;;
