@@ -57,9 +57,7 @@ pub(crate) mod ptr {
     cfg_sel!({
         #[cfg(not(semihosting_no_strict_provenance))]
         {
-            pub(crate) use core::ptr::{
-                with_exposed_provenance, with_exposed_provenance_mut, without_provenance_mut,
-            };
+            pub(crate) use core::ptr::without_provenance_mut;
         }
         #[cfg(else)]
         {
@@ -81,23 +79,10 @@ pub(crate) mod ptr {
                     addr as *mut T
                 }
             }
-            #[inline(always)]
-            #[must_use]
-            #[cfg_attr(miri, track_caller)] // even without panics, this helps for Miri backtraces
-            pub(crate) fn with_exposed_provenance<T>(addr: usize) -> *const T {
-                addr as *const T
-            }
-            #[inline(always)]
-            #[must_use]
-            #[cfg_attr(miri, track_caller)] // even without panics, this helps for Miri backtraces
-            pub(crate) fn with_exposed_provenance_mut<T>(addr: usize) -> *mut T {
-                addr as *mut T
-            }
 
             pub(crate) trait PtrExt<T: ?Sized>: Copy {
                 #[must_use]
                 fn addr(self) -> usize;
-                fn expose_provenance(self) -> usize;
             }
             impl<T: ?Sized> PtrExt<T> for *const T {
                 #[inline(always)]
@@ -118,10 +103,6 @@ pub(crate) mod ptr {
                         self.cast::<()>() as usize
                     }
                 }
-                #[inline(always)]
-                fn expose_provenance(self) -> usize {
-                    self.cast::<()>() as usize
-                }
             }
             impl<T: ?Sized> PtrExt<T> for *mut T {
                 #[inline(always)]
@@ -141,10 +122,6 @@ pub(crate) mod ptr {
                     {
                         self.cast::<()>() as usize
                     }
-                }
-                #[inline(always)]
-                fn expose_provenance(self) -> usize {
-                    self.cast::<()>() as usize
                 }
             }
         }

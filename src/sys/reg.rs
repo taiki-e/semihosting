@@ -38,8 +38,7 @@ impl<'a> ParamRegW<'a> {
     }
     #[inline]
     pub fn usize(n: usize) -> Self {
-        // TODO(semver): use without_provenance_mut
-        Self(crate::utils::ptr::with_exposed_provenance_mut(n), PhantomData)
+        Self(crate::utils::ptr::without_provenance_mut(n), PhantomData)
     }
     #[allow(clippy::cast_sign_loss)]
     #[inline]
@@ -99,8 +98,7 @@ impl<'a> ParamRegR<'a> {
     }
     #[inline]
     pub fn usize(n: usize) -> Self {
-        // TODO(semver): without_provenance_mut
-        Self(crate::utils::ptr::with_exposed_provenance(n), PhantomData)
+        Self(crate::utils::ptr::without_provenance_mut(n), PhantomData)
     }
     #[allow(clippy::cast_sign_loss)]
     #[inline]
@@ -161,8 +159,7 @@ impl RetReg {
     }
     #[inline]
     pub fn usize(self) -> usize {
-        // TODO(semver): addr
-        self.0.expose_provenance()
+        self.0.addr()
     }
     #[allow(clippy::cast_possible_wrap, clippy::cast_sign_loss)]
     #[inline]
@@ -173,6 +170,10 @@ impl RetReg {
     #[inline]
     pub fn int(self) -> c_int {
         self.isize() as c_int
+    }
+    #[inline]
+    pub fn ptr(self) -> *mut c_void {
+        self.0
     }
     #[inline]
     pub fn raw_fd(self) -> Option<RawFd> {

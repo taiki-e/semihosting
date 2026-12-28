@@ -16,6 +16,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 - Remove `sys::arm_compat::CommandLine`.
 
+- `sys::*::syscall::*Reg*::usize` no longer expose provenance. Use `ptr` methods instead.
+
 ## [0.1.27] - 2026-12-12
 
 - Fix bug in check for seeking outside the current extent of the file object on Arm-compatible targets. ([374b53c](https://github.com/taiki-e/semihosting/commit/374b53c9e76dd819c96252e182f5be5efe15bfa8))
