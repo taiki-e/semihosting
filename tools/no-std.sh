@@ -32,7 +32,7 @@ default_targets=(
   # v6
   armv6-none-eabi
   armv6-none-eabihf
-  thumbv6-none-eabi # custom target # TODO: use builtin target once https://github.com/rust-lang/compiler-builtins/pull/1050 released
+  thumbv6-none-eabi
   # v7-A
   armv7a-none-eabi
   armv7a-none-eabihf
