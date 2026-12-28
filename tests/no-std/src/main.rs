@@ -383,7 +383,7 @@ fn run() {
         println!("test sys::arm_compat ... ");
         println!("sys_clock: {}", sys_clock().unwrap());
         println!("sys_elapsed: {}", sys_elapsed().unwrap());
-        let HeapInfo { heap_base, heap_limit, stack_base, stack_limit } = sys_heapinfo();
+        let HeapInfo { heap_base, heap_limit, stack_base, stack_limit, .. } = sys_heapinfo();
         assert_ne!(heap_base, ptr::null_mut());
         assert_ne!(heap_limit, ptr::null_mut());
         assert_ne!(stack_base, ptr::null_mut());

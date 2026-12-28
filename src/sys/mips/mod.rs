@@ -69,8 +69,8 @@ pub enum SeekWhence {
 }
 
 #[allow(missing_docs)]
-#[allow(clippy::exhaustive_structs)] // TODO(semver)
 #[derive(Debug, Clone, Copy)]
+#[non_exhaustive]
 #[repr(C)]
 pub struct uhi_stat {
     pub st_dev: i16,

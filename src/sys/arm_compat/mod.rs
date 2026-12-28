@@ -134,8 +134,8 @@ pub enum OpenMode {
 }
 
 #[allow(missing_docs)]
-#[allow(clippy::exhaustive_structs)] // TODO(semver)
 #[derive(Debug, Clone, Copy)]
+#[non_exhaustive]
 #[repr(C)]
 pub struct HeapInfo {
     pub heap_base: *mut c_void,
