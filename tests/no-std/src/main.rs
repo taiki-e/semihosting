@@ -402,7 +402,7 @@ fn run() {
         print!("sys_system: ");
         assert_eq!(sys_system(c!("pwd")), 0);
         println!("sys_tickfreq: {}", sys_tickfreq().unwrap());
-        println!("sys_time: {}", sys_time().unwrap());
+        println!("sys_time: {}", sys_time());
         print!("sys_writec: ");
         sys_writec(b'a');
         sys_writec(b'\n');

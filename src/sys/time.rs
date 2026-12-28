@@ -183,7 +183,7 @@ cfg_sel!({
         impl SystemTime {
             pub(crate) fn now() -> io::Result<Self> {
                 // SYS_TIME doesn't have Y2038 problem (although it still has Y2106 problem): https://github.com/ARM-software/abi-aa/commit/d281283bf3dcec4d4ebf9e5646020d77904904e1
-                let tv_sec = sys_time()? as u64 as i64;
+                let tv_sec = sys_time() as u64 as i64;
                 // SYS_TIME returns seconds, so tv_nsec is always zero.
                 let tv_nsec = Nanoseconds(0);
                 Ok(Self { t: Timespec { tv_sec, tv_nsec } })

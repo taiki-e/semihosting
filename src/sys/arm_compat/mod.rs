@@ -606,14 +606,18 @@ pub fn sys_tickfreq() -> io::Result<usize> {
 }
 
 /// [SYS_TIME (0x11)](https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-time-0x11)
-#[allow(clippy::unnecessary_wraps)] // TODO(semver): change in next breaking release
-pub fn sys_time() -> io::Result<usize> {
+///
+/// # Debugger-specific behavior
+///
+/// The semihosting specification says that the return value always contains the number of seconds,
+/// but some implementations return `usize::MAX` on failure.
+pub fn sys_time() -> usize {
     // |                    | always          |                 |
     // | ------------------ | --------------- | --------------- |
     // | RETURN REGISTER    | updated         |                 |
     // | PARAMETER REGISTER | - (unmentioned) | param_unchanged |
     let ret = unsafe { syscall0_param_unchanged(OperationNumber::SYS_TIME) };
-    Ok(ret.unsigned())
+    ret.unsigned()
 }
 
 /// Deprecated: use [`sys::write`](crate::sys::write) or [`sys_write_orig`] instead
