@@ -31,7 +31,7 @@ impl Version {
     // The known latest stable version. If we unable to determine
     // the rustc version, we assume this is the current version.
     // It is no problem if this is older than the actual latest stable.
-    pub(crate) const LATEST: Self = Self::stable(100);
+    pub(crate) const LATEST: Self = Self::stable(101);
 
     const fn stable(rustc_minor: u32) -> Self {
         Self { minor: rustc_minor, nightly: false, commit_date: None }
