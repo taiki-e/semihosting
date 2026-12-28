@@ -454,24 +454,13 @@ pub fn sys_open(path: &CStr, mode: OpenMode) -> io::Result<OwnedFd> {
     }
 }
 
-/// Deprecated: use [`sys::read`](crate::sys::read), [`sys::read_uninit`](crate::sys::read_uninit), or [`sys_read_orig`] instead
-///
-///
-/// **Note:** Unlike SYS_READ's original behavior, this returns the number of bytes read.
-/// - If you want to continue to use uninitialized buffer, use [`sys::read_uninit`](crate::sys::read_uninit) instead.
-/// - If you want the current behavior, use [`sys::read`](crate::sys::read) instead.
-/// - If you want the SYS_READ's original behavior, use [`sys_read_orig`] instead.
-///
-/// This function may be changed to behave as [`sys_read_orig`] in a future breaking release.
-#[deprecated(
-    note = "use [`sys::read`](crate::sys::read), [`sys::read_uninit`](crate::sys::read_uninit), or [`sys_read_orig`] instead",
-    since = "0.1.23"
-)] // TODO(semver)
-pub fn sys_read(fd: BorrowedFd<'_>, buf: &mut [MaybeUninit<u8>]) -> io::Result<usize> {
-    Ok(read_uninit(fd, buf)?.0.len())
-}
 /// [SYS_READ (0x06)](https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-read-0x06)
-pub fn sys_read_orig(fd: BorrowedFd<'_>, buf: &mut [u8]) -> io::Result<usize> {
+///
+/// If you want the behavior same as [`io::Read::read`] (return the number of bytes read),
+/// use [`sys::read`](crate::sys::read) instead.
+///
+/// If you want to use uninitialized buffer, use [`sys::read_uninit`](crate::sys::read_uninit) instead.
+pub fn sys_read(fd: BorrowedFd<'_>, buf: &mut [u8]) -> io::Result<usize> {
     let num_read = read(fd, buf)?;
     Ok(buf.len() - num_read)
 }
@@ -620,22 +609,11 @@ pub fn sys_time() -> usize {
     ret.unsigned()
 }
 
-/// Deprecated: use [`sys::write`](crate::sys::write) or [`sys_write_orig`] instead
-///
-/// **Note:** Unlike SYS_WRITE's original behavior, this returns the number of bytes written.
-/// - If you want the current behavior, use [`sys::write`](crate::sys::write) instead.
-/// - If you want the SYS_WRITE's original behavior, use [`sys_write_orig`] instead.
-///
-/// This function may be changed to behave as [`sys_write_orig`] in a future breaking release.
-#[deprecated(
-    note = "use [`sys::write`](crate::sys::write) or [`sys_write_orig`] instead",
-    since = "0.1.23"
-)] // TODO(semver)
-pub fn sys_write(fd: BorrowedFd<'_>, buf: &[u8]) -> io::Result<usize> {
-    write(fd, buf)
-}
 /// [SYS_WRITE (0x05)](https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-write-0x05)
-pub fn sys_write_orig(fd: BorrowedFd<'_>, buf: &[u8]) -> io::Result<usize> {
+///
+/// If you want the behavior same as [`io::Write::write`] (return the number of bytes written),
+/// use [`sys::write`](crate::sys::write) instead.
+pub fn sys_write(fd: BorrowedFd<'_>, buf: &[u8]) -> io::Result<usize> {
     let len = buf.len();
     let block = [ParamRegR::fd(fd), ParamRegR::buf(buf), ParamRegR::unsigned(len)];
     // |                    | fully filled    | partly filled / on failure |                 |
@@ -664,7 +642,7 @@ pub fn sys_write_orig(fd: BorrowedFd<'_>, buf: &[u8]) -> io::Result<usize> {
     }
 }
 pub(crate) fn write(fd: BorrowedFd<'_>, buf: &[u8]) -> io::Result<usize> {
-    let not_written = sys_write_orig(fd, buf)?;
+    let not_written = sys_write(fd, buf)?;
     Ok(buf.len() - not_written)
 }
 

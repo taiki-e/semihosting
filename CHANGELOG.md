@@ -12,6 +12,10 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+- Remove deprecated `sys::arm_compat::sys_read` and rename `sys::arm_compat::sys_read_orig` to `sys_read`.
+
+- Remove deprecated `sys::arm_compat::sys_write` and rename `sys::arm_compat::sys_write_orig` to `sys_write`.
+
 - Remove deprecated `sys::arm_compat::sys_get_cmdline` and rename `sys::arm_compat::sys_get_cmdline_uninit` to `sys_get_cmdline`.
 
 - Remove `sys::arm_compat::CommandLine`.
