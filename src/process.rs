@@ -97,13 +97,6 @@ impl Termination for () {
     }
 }
 
-// TODO: ! type is unstable: https://github.com/rust-lang/rust/issues/35121
-// impl Termination for ! {
-//     fn report(self) -> ExitCode {
-//         self
-//     }
-// }
-
 impl Termination for Infallible {
     fn report(self) -> ExitCode {
         match self {}
