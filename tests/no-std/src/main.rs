@@ -325,12 +325,12 @@ fn run() {
             use core::mem::MaybeUninit;
 
             let mut buf = [MaybeUninit::new(u8::MAX); BUF_SIZE];
-            let cmd = sys_get_cmdline_uninit(&mut buf).unwrap();
+            let cmd = sys_get_cmdline(&mut buf).unwrap();
             let cmd_len = cmd.len();
-            println!("sys_get_cmdline_uninit.size: '{cmd_len}'");
+            println!("sys_get_cmdline.size: '{cmd_len}'");
             assert!(!cmd.is_empty());
             assert!(cmd_len <= BUF_SIZE);
-            println!("sys_get_cmdline_uninit: '{}'", str::from_utf8(cmd).unwrap());
+            println!("sys_get_cmdline: '{}'", str::from_utf8(cmd).unwrap());
             let terminator_is_included = cmd.last() == Some(&0);
             if !terminator_is_included {
                 assert!(cmd_len < BUF_SIZE);
@@ -351,12 +351,12 @@ fn run() {
             // let now = Instant::now();
             // for _ in 0..100000 {
             //     let mut buf = [MaybeUninit::uninit(); BUF_SIZE];
-            //     let size = sys_get_cmdline_uninit(&mut buf).unwrap();
+            //     let size = sys_get_cmdline(&mut buf).unwrap();
             //     assert!(size < BUF_SIZE);
             //     assert_eq!(unsafe { buf[size].assume_init() }, 0);
             //     core::hint::black_box(&mut buf);
             // }
-            // println!("sys_get_cmdline_uninit time: {:?}", now.elapsed());
+            // println!("sys_get_cmdline time: {:?}", now.elapsed());
         }
         #[allow(single_use_lifetimes)]
         fn check_args<'a>(mut args: impl Iterator<Item = Result<&'a str, str::Utf8Error>>) {

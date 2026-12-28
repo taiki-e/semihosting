@@ -124,15 +124,15 @@ cfg_sel!({
         all(target_arch = "xtensa", feature = "openocd-semihosting"),
     ))]
     {
-        use crate::sys::arm_compat::sys_get_cmdline_uninit;
+        use crate::sys::arm_compat::sys_get_cmdline;
 
         pub(crate) fn args_bytes<const BUF_SIZE: usize>() -> io::Result<ArgsBytes<BUF_SIZE>> {
             let mut buf = ArgsBytes::<BUF_SIZE>::UNINIT_BUF;
-            let size = sys_get_cmdline_uninit(&mut buf)?.len();
+            let size = sys_get_cmdline(&mut buf)?.len();
             Ok(ArgsBytes { buf, next: Cell::new(0), size })
         }
         pub(crate) fn args_bytes_in(buf: &mut [MaybeUninit<u8>]) -> io::Result<ArgsBytesRef<'_>> {
-            let buf = sys_get_cmdline_uninit(buf)?;
+            let buf = sys_get_cmdline(buf)?;
             Ok(ArgsBytesRef { buf, next: Cell::new(0) })
         }
         pub(crate) fn next<const BUF_SIZE: usize>(args: &ArgsBytes<BUF_SIZE>) -> Option<&[u8]> {

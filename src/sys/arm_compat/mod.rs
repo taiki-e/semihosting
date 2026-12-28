@@ -144,14 +144,11 @@ pub struct HeapInfo {
     pub stack_limit: *mut c_void,
 }
 
-// TODO(semver): Remove
-#[allow(missing_docs)]
-#[allow(clippy::exhaustive_structs)]
-#[derive(Debug, Clone, Copy)]
+#[derive(Clone, Copy)]
 #[repr(C)]
-pub struct CommandLine {
-    pub ptr: *mut u8,
-    pub size: usize,
+struct CommandLine {
+    ptr: *mut u8,
+    size: usize,
 }
 
 #[cold]
@@ -316,20 +313,8 @@ pub fn sys_flen(fd: BorrowedFd<'_>) -> io::Result<usize> {
     if ret.signed() == -1 { Err(from_errno()) } else { Ok(ret.unsigned()) }
 }
 
-/// Deprecated: use [`sys_get_cmdline_uninit`] instead
-///
-/// # Safety
-///
-/// CommandLine::ptr must be valid for at least the size specified in CommandLine::size.
-#[deprecated(note = "use safer [`sys_get_cmdline_uninit`] instead", since = "0.1.23")] // TODO(semver): Remove
-pub unsafe fn sys_get_cmdline(cmdline: &mut CommandLine) -> io::Result<()> {
-    // SAFETY: the caller must uphold the safety contract.
-    unsafe { get_cmdline(cmdline)? }
-    Ok(())
-}
-
 /// [SYS_GET_CMDLINE (0x15)](https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-get-cmdline-0x15)
-pub fn sys_get_cmdline_uninit(buf: &mut [MaybeUninit<u8>]) -> io::Result<&mut [u8]> {
+pub fn sys_get_cmdline(buf: &mut [MaybeUninit<u8>]) -> io::Result<&mut [u8]> {
     let len = buf.len();
     let ptr = buf.as_mut_ptr().cast::<u8>();
     let mut cmdline = CommandLine { ptr, size: len };

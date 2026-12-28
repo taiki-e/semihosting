@@ -12,6 +12,10 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+- Remove deprecated `sys::arm_compat::sys_get_cmdline` and rename `sys::arm_compat::sys_get_cmdline_uninit` to `sys_get_cmdline`.
+
+- Remove `sys::arm_compat::CommandLine`.
+
 ## [0.1.27] - 2026-12-12
 
 - Fix bug in check for seeking outside the current extent of the file object on Arm-compatible targets. ([374b53c](https://github.com/taiki-e/semihosting/commit/374b53c9e76dd819c96252e182f5be5efe15bfa8))
