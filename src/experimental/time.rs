@@ -18,7 +18,7 @@ use core::{
     ops::{Add, AddAssign, Sub, SubAssign},
 };
 
-use crate::sys::time;
+use crate::{io, sys::time};
 
 /// A measurement of a monotonically nondecreasing clock.
 /// Opaque and useful only with [`Duration`].
@@ -92,11 +92,9 @@ pub struct SystemTime(time::SystemTime);
 pub struct SystemTimeError(Duration);
 
 impl Instant {
-    // TODO(time): return result?
     /// Returns an instant corresponding to "now".
-    #[must_use]
-    pub fn now() -> Self {
-        Self(time::Instant::now().unwrap())
+    pub fn now() -> io::Result<Self> {
+        time::Instant::now().map(Self)
     }
 
     /// Returns the amount of time elapsed from another instant to this one,
@@ -137,9 +135,8 @@ impl Instant {
     /// See [`std::time::Instant::elapsed` documentation][std] for details.
     ///
     /// [std]: https://doc.rust-lang.org/std/time/struct.Instant.html#method.elapsed
-    #[must_use]
-    pub fn elapsed(&self) -> Duration {
-        Self::now() - *self
+    pub fn elapsed(&self) -> io::Result<Duration> {
+        Ok(Self::now()? - *self)
     }
 
     /// Returns `Some(t)` where `t` is the time `self + duration` if `t` can be represented as
@@ -178,6 +175,10 @@ impl AddAssign<Duration> for Instant {
 impl Sub<Duration> for Instant {
     type Output = Self;
 
+    /// # Panics
+    ///
+    /// This function may panic if the resulting point in time cannot be represented by the
+    /// underlying data structure. See [`Instant::checked_add`] for a version without panic.
     fn sub(self, other: Duration) -> Self::Output {
         self.checked_sub(other).expect("overflow when subtracting duration from instant")
     }

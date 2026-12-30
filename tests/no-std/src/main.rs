@@ -59,7 +59,7 @@ fn run() {
     let stdio_is_terminal = option_env!("CI").is_none() || cfg!(mips);
     // TODO(time): return result?
     #[cfg(not(mips))]
-    let instant_now = Instant::now();
+    let instant_now = Instant::now().unwrap();
     #[cfg(not(mips))]
     let system_time_now = SystemTime::now();
     #[cfg(not(mips))]
@@ -422,7 +422,7 @@ fn run() {
 
     #[cfg(not(mips))]
     {
-        println!("instant_elapsed: {:?}", instant_now.elapsed());
+        println!("instant_elapsed: {:?}", instant_now.elapsed().unwrap());
         println!("system_time_elapsed: {:?}", system_time_now.elapsed().unwrap());
     }
 }

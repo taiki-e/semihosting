@@ -12,6 +12,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+- Change `experimental::time::Instant::{now,elapsed}` to return `io::Result<{Instant,Duration}>` instead of `{Instant,Duration}`.
+
 - Remove deprecated `sys::arm_compat::sys_read` and rename `sys::arm_compat::sys_read_orig` to `sys_read`.
 
 - Remove deprecated `sys::arm_compat::sys_write` and rename `sys::arm_compat::sys_write_orig` to `sys_write`.
@@ -20,7 +22,7 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 - Remove `sys::arm_compat::CommandLine`.
 
-- Change `sys::arm_compat::sys_time` to return `usize` instead of `Option<usize>`.
+- Change `sys::arm_compat::sys_time` to return `usize` instead of `io::Result<usize>`.
 
 - Make `sys::arm_compat::HeapInfo` and `sys::mips::uhi_stat` `#[non_exhaustive]`.
 
