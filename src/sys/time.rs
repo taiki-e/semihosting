@@ -182,13 +182,45 @@ cfg_sel!({
 
         impl SystemTime {
             pub(crate) fn now() -> io::Result<Self> {
-                // SYS_TIME doesn't have Y2038 problem (although it still has Y2106 problem): https://github.com/ARM-software/abi-aa/commit/d281283bf3dcec4d4ebf9e5646020d77904904e1
-                let tv_sec = sys_time() as u64 as i64;
-                // SYS_TIME returns seconds, so tv_nsec is always zero.
-                let tv_nsec = Nanoseconds(0);
-                Ok(Self { t: Timespec { tv_sec, tv_nsec } })
+                Self::from_sys_time(sys_time())
+            }
+
+            fn from_sys_time(secs: usize) -> io::Result<Self> {
+                // Some hosts return -1 on failure or when SYS_TIME is unsupported.
+                // https://github.com/qemu/qemu/blob/v11.2.0/semihosting/arm-compat-semi.c#L578-L581
+                // https://github.com/renode/renode-infrastructure/blob/96f0fef2fade938434e8c20668db22fdc5047ed4/src/Emulator/Cores/Arm/SemihostingHandler.cs#L464-L468
+                // https://github.com/blackmagic-debug/blackmagic/blob/v2.0.0/src/target/semihosting.c#L707-L714
+                if secs == usize::MAX {
+                    return Err(io::ErrorKind::InvalidData.into());
+                }
+                // SYS_TIME doesn't have Y2038 problem (although it still has Y2106 problem):
+                // https://github.com/ARM-software/abi-aa/commit/d281283bf3dcec4d4ebf9e5646020d77904904e1
+                let tv_sec = i64::try_from(secs).map_err(|_| io::ErrorKind::InvalidData)?;
+                Ok(Self { t: Timespec::new_unchecked(tv_sec, 0) })
             }
         }
+
+        #[test]
+        fn from_sys_time() {
+            fn check(secs: usize) {
+                let t = SystemTime::from_sys_time(secs).unwrap();
+                assert_eq!(t.sub_time(&UNIX_EPOCH).unwrap(), Duration::from_secs(secs as u64));
+            }
+            check(0);
+            check((1 << 31) - 1);
+            check(1 << 31);
+            check(u32::MAX as usize - 1);
+            let error = SystemTime::from_sys_time(usize::MAX).unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+            #[cfg(target_pointer_width = "64")]
+            {
+                check(u32::MAX as usize);
+                check(i64::MAX as usize);
+                let error = SystemTime::from_sys_time(i64::MAX as usize + 1).unwrap_err();
+                assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+            }
+        }
+
         impl Instant {
             pub(crate) fn now() -> io::Result<Self> {
                 // SYS_CLOCK returns centiseconds (hundredths of a second).

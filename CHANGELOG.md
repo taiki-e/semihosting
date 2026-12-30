@@ -12,6 +12,11 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+- Move `experimental::time::{SystemTime,SystemTimeError}` `time` and stabilize them under the `time` feature. ([#55](https://github.com/taiki-e/semihosting/pull/55))
+
+  - `SystemTime::now()` now returns `io::Result<SystemTime>` and treats a `SYS_TIME` result of `usize::MAX` as `InvalidData` because some host's semihosting implementations return it fails or is unsupported.
+  - `SystemTime::elapsed` is removed in favor of `SystemTime::now()?.duration_since(start)`.
+
 - Change `experimental::time::Instant::{now,elapsed}` to return `io::Result<{Instant,Duration}>` instead of `{Instant,Duration}`.
 
 - Remove deprecated `sys::arm_compat::sys_read` and rename `sys::arm_compat::sys_read_orig` to `sys_read`.

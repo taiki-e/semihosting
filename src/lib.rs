@@ -15,6 +15,7 @@ APIs are categorized into the following four types:
   - `io`: Provide no-std io traits and `std{in,out,err}`. (`std{in,out,err}` requires `stdio` feature, others are unconditionally provided)
   - `fs`: Provide methods to manipulate the contents of the host filesystem. (requires `fs` feature)
   - `process`: Provide `abort` and `exit`.
+  - `time`: Provide `SystemTime` for reading the host's system clock. (requires `time` feature)
   - `dbg!`/`print{,ln}!`/`eprint{,ln}!`: macros to output to stdout/stderr. (requires `stdio` feature)
 
   Note that some APIs are not strictly a subset of the standard library.
@@ -28,7 +29,7 @@ APIs are categorized into the following four types:
 
 - `semihosting::experimental` module provides experimental APIs. See [optional features](#optional-features) for more.
   - `env`: Provide `args`.
-  - `time`: Provide `Instant` and `SystemTime`.
+  - `time`: Provide `Instant`.
   - `random`: Provide `fill_bytes` and `fill_uninit_bytes`.
   - `panic`: Provide `catch_unwind`.
 
@@ -104,6 +105,12 @@ semihosting = { version = "0.1", features = ["stdio", "panic-handler"] }
 - **`fs`**<br>
   Enable `semihosting::fs`.
 
+- **`time`**<br>
+  Enable `semihosting::time`.
+
+  This also enables `semihosting::experimental::time::Instant`, which is experimental
+  (tracking issue: [#2](https://github.com/taiki-e/semihosting/issues/2)).
+
 - **`panic-handler`**<br>
   Provide panic handler based on `semihosting::process::exit`.
 
@@ -159,14 +166,6 @@ semihosting = { version = "0.1", features = ["stdio", "panic-handler"] }
 
   Note:
   - This feature is experimental (tracking issue: [#1](https://github.com/taiki-e/semihosting/issues/1))
-    and outside of the normal semver guarantees and minor or patch versions of semihosting may make
-    breaking changes to them at any time.
-
-- **`time`**<br>
-  Enable `semihosting::experimental::time`.
-
-  Note:
-  - This feature is experimental (tracking issue: [#2](https://github.com/taiki-e/semihosting/issues/2))
     and outside of the normal semver guarantees and minor or patch versions of semihosting may make
     breaking changes to them at any time.
 
@@ -364,6 +363,8 @@ pub mod fs;
 mod panicking;
 pub mod process;
 pub mod sys;
+#[cfg(feature = "time")]
+pub mod time;
 
 #[cfg(feature = "stdio")]
 mod sealed {
