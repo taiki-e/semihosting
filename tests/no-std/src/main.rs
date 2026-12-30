@@ -9,11 +9,13 @@ use core::ptr;
 use core::str;
 
 #[cfg(not(mips))]
-use semihosting::experimental::time::{Duration, Instant, SystemTime};
+use semihosting::experimental::time::Instant;
 #[cfg(arm_compat)]
 use semihosting::sys::arm_compat::*;
 #[cfg(mips)]
 use semihosting::sys::mips::*;
+#[cfg(not(mips))]
+use semihosting::time::Duration;
 use semihosting::{
     c, dbg,
     experimental::{env, random},
@@ -21,6 +23,7 @@ use semihosting::{
     fs,
     io::{self, IsTerminal as _, Read as _, Seek as _, Write as _},
     print, println,
+    time::SystemTime,
 };
 #[cfg(feature = "panic-unwind")]
 use semihosting::{experimental::panic, process};
@@ -61,11 +64,14 @@ fn run() {
     #[cfg(not(mips))]
     let instant_now = Instant::now().unwrap();
     #[cfg(not(mips))]
-    let system_time_now = SystemTime::now();
+    let system_time_now = SystemTime::now().unwrap();
+    #[cfg(mips)]
+    assert_eq!(SystemTime::now().unwrap_err().kind(), io::ErrorKind::Unsupported);
     #[cfg(not(mips))]
     {
         let d = system_time_now.duration_since(SystemTime::UNIX_EPOCH).unwrap();
         assert!(d >= EXPECTED_DURATION_SINCE_UNIX_EPOCH, "{d:?}");
+        assert_eq!(d.subsec_nanos(), 0);
     }
     {
         print!("test io ... ");
@@ -423,7 +429,10 @@ fn run() {
     #[cfg(not(mips))]
     {
         println!("instant_elapsed: {:?}", instant_now.elapsed().unwrap());
-        println!("system_time_elapsed: {:?}", system_time_now.elapsed().unwrap());
+        println!(
+            "system_time_elapsed: {:?}",
+            SystemTime::now().unwrap().duration_since(system_time_now)
+        );
     }
 }
 
