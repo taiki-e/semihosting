@@ -194,7 +194,7 @@ impl io::Seek for &File {
 /// See [`std::fs::OpenOptions` documentation][std] for details.
 ///
 /// [std]: https://doc.rust-lang.org/std/fs/struct.OpenOptions.html
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone)]
 pub struct OpenOptions {
     // generic
     pub(crate) read: bool,

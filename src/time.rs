@@ -61,7 +61,7 @@ pub struct SystemTime(time::SystemTime);
 /// See [`std::time::SystemTimeError` documentation][std] for details.
 ///
 /// [std]: https://doc.rust-lang.org/std/time/struct.SystemTimeError.html
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone)]
 pub struct SystemTimeError(Duration);
 
 impl SystemTime {
