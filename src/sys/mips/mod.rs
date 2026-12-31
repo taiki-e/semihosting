@@ -180,9 +180,7 @@ pub(crate) fn read_uninit<'a>(
     buf: &'a mut [MaybeUninit<u8>],
 ) -> io::Result<(&'a mut [u8], &'a mut [MaybeUninit<u8>])> {
     let len = buf.len();
-    // QEMU waits for console input even for a zero-byte read.
-    // https://github.com/qemu/qemu/blob/v11.1.4/semihosting/console.c#L100
-    if len == 0 && is_stdio(fd.as_raw_fd()) {
+    if len == 0 {
         return Ok((&mut [], buf));
     }
     let (res, errno) = unsafe {
@@ -205,9 +203,8 @@ pub(crate) fn read_uninit<'a>(
 /// UHI_write
 /// (Equivalent to [`sys::write`](crate::sys::write))
 pub fn mips_write(fd: BorrowedFd<'_>, buf: &[u8]) -> io::Result<usize> {
-    // QEMU treats a zero-byte console write as an error.
-    // https://github.com/qemu/qemu/blob/v11.1.4/semihosting/syscalls.c#L636
-    if buf.is_empty() && is_stdio(fd.as_raw_fd()) {
+    let len = buf.len();
+    if len == 0 {
         return Ok(0);
     }
     let (res, errno) = unsafe {
@@ -215,7 +212,7 @@ pub fn mips_write(fd: BorrowedFd<'_>, buf: &[u8]) -> io::Result<usize> {
             OperationCode::UHI_WRITE,
             ParamRegR::fd(fd),
             ParamRegR::buf(buf),
-            ParamRegR::unsigned(buf.len()),
+            ParamRegR::unsigned(len),
         )
     };
     if res.signed() == -1 {
@@ -314,6 +311,9 @@ fn mips_pread_uninit<'a>(
     offset: usize,
 ) -> io::Result<(&'a mut [u8], &'a mut [MaybeUninit<u8>])> {
     let len = buf.len();
+    if len == 0 {
+        return Ok((&mut [], buf));
+    }
     let (res, errno) = unsafe {
         syscall4(
             OperationCode::UHI_PREAD,
@@ -334,12 +334,16 @@ fn mips_pread_uninit<'a>(
 
 /// UHI_pwrite
 pub fn mips_pwrite(fd: BorrowedFd<'_>, buf: &[u8], offset: usize) -> io::Result<usize> {
+    let len = buf.len();
+    if len == 0 {
+        return Ok(0);
+    }
     let (res, errno) = unsafe {
         syscall4_readonly(
             OperationCode::UHI_PWRITE,
             ParamRegR::fd(fd),
             ParamRegR::buf(buf),
-            ParamRegR::unsigned(buf.len()),
+            ParamRegR::unsigned(len),
             ParamRegR::unsigned(offset),
         )
     };

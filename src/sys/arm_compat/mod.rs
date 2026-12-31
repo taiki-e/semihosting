@@ -475,6 +475,9 @@ pub(crate) fn read_uninit<'a>(
     buf: &'a mut [MaybeUninit<u8>],
 ) -> io::Result<(&'a mut [u8], &'a mut [MaybeUninit<u8>])> {
     let len = buf.len();
+    if len == 0 {
+        return Ok((&mut [], buf));
+    }
     let mut block = [ParamRegW::fd(fd), ParamRegW::buf(buf), ParamRegW::unsigned(len)];
     // |                    | fully filled    | on EOF          | partly filled   | on failure      |                 |
     // | ------------------ | --------------- | --------------- | --------------- | --------------- | --------------- |
@@ -614,6 +617,9 @@ pub fn sys_time() -> usize {
 /// use [`sys::write`](crate::sys::write) instead.
 pub fn sys_write(fd: BorrowedFd<'_>, buf: &[u8]) -> io::Result<usize> {
     let len = buf.len();
+    if len == 0 {
+        return Ok(0);
+    }
     let block = [ParamRegR::fd(fd), ParamRegR::buf(buf), ParamRegR::unsigned(len)];
     // |                    | fully filled    | partly filled / on failure |                 |
     // | ------------------ | --------------- | -------------------------- | --------------- |
@@ -624,19 +630,11 @@ pub fn sys_write(fd: BorrowedFd<'_>, buf: &[u8]) -> io::Result<usize> {
         syscall_param_unchanged_readonly(OperationNumber::SYS_WRITE, ParamRegR::block(&block))
     };
     let not_written = ret.unsigned();
-    #[allow(clippy::comparison_chain)]
     if not_written < len {
         Ok(not_written)
-    } else if not_written == len {
-        if len == 0 {
-            Ok(not_written)
-        } else {
-            // At least on qemu-system-arm 7.2, if fd is a read-only file,
-            // this is returned instead of an error.
-            Err(from_errno())
-        }
     } else {
-        debug_assert!(ret.signed().is_negative());
+        // At least on qemu-system-arm 7.2, if fd is a read-only file,
+        // the full length is returned instead of an error.
         Err(from_errno())
     }
 }
