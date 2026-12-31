@@ -29,6 +29,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 - Change `sys::arm_compat::sys_time` to return `usize` instead of `io::Result<usize>`.
 
+- Change `sys::mips::mips_exit` to return `!` instead of `()`.
+
 - Make `sys::arm_compat::HeapInfo` and `sys::mips::uhi_stat` `#[non_exhaustive]`.
 
 - `sys::*::syscall::*Reg*::usize` no longer expose provenance. Use `ptr` methods instead.

@@ -98,14 +98,7 @@ fn from_errno(res: RetReg) -> io::Error {
 }
 
 /// UHI_exit
-// TODO(semver): change return type to !?
-pub fn mips_exit(code: i32) {
-    #[allow(clippy::cast_sign_loss)]
-    unsafe {
-        syscall1_readonly(OperationCode::UHI_EXIT, ParamRegR::unsigned(code as isize as usize));
-    }
-}
-pub(crate) fn exit(code: i32) -> ! {
+pub fn mips_exit(code: i32) -> ! {
     #[allow(clippy::cast_sign_loss)]
     unsafe {
         syscall1_noreturn_readonly(
@@ -114,6 +107,7 @@ pub(crate) fn exit(code: i32) -> ! {
         )
     }
 }
+pub(crate) use self::mips_exit as exit;
 
 /// UHI_open
 pub fn mips_open(path: &CStr, flags: i32, mode: i32) -> io::Result<OwnedFd> {
