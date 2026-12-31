@@ -144,7 +144,6 @@ pub struct HeapInfo {
     pub stack_limit: *mut c_void,
 }
 
-#[derive(Clone, Copy)]
 #[repr(C)]
 struct CommandLine {
     ptr: *mut u8,
