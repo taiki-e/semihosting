@@ -23,7 +23,7 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 - Remove deprecated `sys::arm_compat::sys_write` and rename `sys::arm_compat::sys_write_orig` to `sys_write`.
 
-- Remove deprecated `sys::arm_compat::sys_get_cmdline` and rename `sys::arm_compat::sys_get_cmdline_uninit` to `sys_get_cmdline`.
+- Remove deprecated `sys::arm_compat::sys_get_cmdline` and rename `sys::arm_compat::sys_get_cmdline_uninit` to `sys_get_cmdline`. The new function takes `&mut [u8]` instead of `&mut [MaybeUninit<u8>]`.
 
 - Remove `sys::arm_compat::CommandLine`.
 

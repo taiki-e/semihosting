@@ -17,8 +17,8 @@ use semihosting::sys::mips::*;
 #[cfg(not(mips))]
 use semihosting::time::Duration;
 use semihosting::{
-    c, dbg,
-    experimental::{env, random},
+    c, dbg, env,
+    experimental::random,
     fd::AsFd as _,
     fs,
     io::{self, IsTerminal as _, Read as _, Seek as _, Write as _},

@@ -23,21 +23,6 @@ macro_rules! cfg_sel {
     };
 }
 
-// <[_]>::assume_init_ref requires Rust 1.93.
-/// # Safety
-///
-/// Calling this when the content is not yet fully initialized causes undefined
-/// behavior: it is up to the caller to guarantee that every `MaybeUninit<T>` in
-/// the slice really is in an initialized state.
-#[allow(dead_code)]
-#[inline(always)]
-pub(crate) const unsafe fn slice_assume_init_ref<T>(s: &[MaybeUninit<T>]) -> &[T] {
-    // SAFETY: casting `slice` to a `*const [T]` is safe since the caller guarantees that
-    // `slice` is initialized, and `MaybeUninit` is guaranteed to have the same layout as `T`.
-    // The pointer obtained is valid since it refers to memory owned by `slice` which is a
-    // reference and thus guaranteed to be valid for reads.
-    unsafe { &*(s as *const [MaybeUninit<T>] as *const [T]) }
-}
 // <[_]>::assume_init_mut requires Rust 1.93.
 /// # Safety
 ///

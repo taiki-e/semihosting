@@ -13,6 +13,7 @@ APIs are categorized into the following four types:
 
 - The top-level API (`semihosting::{io,fs,..}`) provides a subset of the standard library's similar APIs.
   - `io`: Provide no-std io traits and `std{in,out,err}`. (`std{in,out,err}` requires `stdio` feature, others are unconditionally provided)
+  - `env`: Provide `args`. (requires `args` feature)
   - `fs`: Provide methods to manipulate the contents of the host filesystem. (requires `fs` feature)
   - `process`: Provide `abort` and `exit`.
   - `time`: Provide `SystemTime` for reading the host's system clock. (requires `time` feature)
@@ -28,7 +29,6 @@ APIs are categorized into the following four types:
 - `semihosting::sys` module provides low-level access to platform-specific semihosting interfaces.
 
 - `semihosting::experimental` module provides experimental APIs. See [optional features](#optional-features) for more.
-  - `env`: Provide `args`.
   - `time`: Provide `Instant`.
   - `random`: Provide `fill_bytes` and `fill_uninit_bytes`.
   - `panic`: Provide `catch_unwind`.
@@ -102,6 +102,9 @@ semihosting = { version = "0.1", features = ["stdio", "panic-handler"] }
 - **`stdio`**<br>
   Enable `semihosting::io::{stdin,stdout,stderr}` and `semihosting::{print*,eprint*,dbg}`.
 
+- **`args`**<br>
+  Enable `semihosting::env::args`.
+
 - **`fs`**<br>
   Enable `semihosting::fs`.
 
@@ -160,14 +163,6 @@ semihosting = { version = "0.1", features = ["stdio", "panic-handler"] }
   To use the `panic-unwind` feature on such targets (e.g., RISC-V without A-extension), you need to enable this feature.
 
   See [its documentation](https://github.com/taiki-e/portable-atomic#optional-features-critical-section) for details.
-
-- **`args`**<br>
-  Enable `semihosting::experimental::env::args`.
-
-  Note:
-  - This feature is experimental (tracking issue: [#1](https://github.com/taiki-e/semihosting/issues/1))
-    and outside of the normal semver guarantees and minor or patch versions of semihosting may make
-    breaking changes to them at any time.
 
 - **`random`**<br>
   Enable `semihosting::experimental::random`.
@@ -355,7 +350,9 @@ pub mod fd;
 #[macro_use]
 pub mod io;
 
-#[cfg(any(feature = "args", feature = "panic-unwind", feature = "time", feature = "random"))]
+#[cfg(feature = "args")]
+pub mod env;
+#[cfg(any(feature = "panic-unwind", feature = "time", feature = "random"))]
 pub mod experimental;
 #[cfg(feature = "fs")]
 pub mod fs;
