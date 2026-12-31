@@ -29,6 +29,8 @@
 //! [`std::fs`]: https://doc.rust-lang.org/std/fs/index.html
 //! [`Path`]: https://doc.rust-lang.org/std/path/struct.Path.html
 
+// TODO(fs): Document that Large-file support (LFS) is not provided on 32-bit platforms.
+
 use core::{ffi::CStr, fmt};
 
 use crate::{

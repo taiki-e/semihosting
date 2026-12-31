@@ -52,7 +52,6 @@ pub(crate) fn open(path: &CStr, options: &fs::OpenOptions) -> io::Result<OwnedFd
     mips_open(path, access_mode | creation_mode, options.mode as i32)
 }
 
-// TODO(mips): UHI doesn't provide Large-file support (LFS).
 pub(crate) fn seek(fd: BorrowedFd<'_>, pos: io::SeekFrom) -> io::Result<u64> {
     let abs_pos = match pos {
         io::SeekFrom::Start(pos) => pos,

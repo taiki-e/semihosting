@@ -48,6 +48,7 @@ impl From<u8> for ExitCode {
     }
 }
 
+// TODO: document that error code may not be respected (e.g., arm_compat's SYS_EXIT on 32-bit system)
 /// Terminates the current process with the specified exit code.
 ///
 /// Note that because this function never returns, and that it terminates the

@@ -52,7 +52,6 @@ pub(crate) fn open(path: &CStr, options: &fs::OpenOptions) -> io::Result<OwnedFd
     sys_open(path, mode)
 }
 
-// TODO(arm_compat): Arm semihosting doesn't provide Large-file support (LFS).
 #[allow(clippy::cast_sign_loss)]
 pub(crate) fn seek(fd: BorrowedFd<'_>, pos: io::SeekFrom) -> io::Result<u64> {
     let abs_pos = if pos == io::SeekFrom::Start(0) {

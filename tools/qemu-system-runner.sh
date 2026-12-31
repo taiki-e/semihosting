@@ -92,7 +92,7 @@ case "${target}" in
     qemu_system arm -M lm3s6965evb -cpu cortex-m4
     ;;
   thumbv8m.base-*)
-    # TODO: As of QEMU 10.2, QEMU doesn't support -cpu cortex-m23
+    # TODO: As of QEMU 11.2, QEMU doesn't support -cpu cortex-m23
     qemu_system arm -M lm3s6965evb -cpu cortex-m33
     ;;
   thumbv8m.main-*)
