@@ -12,6 +12,10 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+- Stabilize `env::args` under the `args` feature and remove `experimental::env`.
+
+  Replace `experimental::env::args::<N>()` and `experimental::env::args_in(&mut buf)` with `env::args(&mut buf)`, where `buf` is a caller-provided `[u8; N]`. On Arm-compatible targets, only ASCII spaces separate arguments. Quotes and tabs are literal. MIPS preserves each UHI argument.
+
 - Move `experimental::time::{SystemTime,SystemTimeError}` `time` and stabilize them under the `time` feature. ([#55](https://github.com/taiki-e/semihosting/pull/55))
 
   - `SystemTime::now()` now returns `io::Result<SystemTime>` and treats a `SYS_TIME` result of `usize::MAX` as `InvalidData` because some host's semihosting implementations return it fails or is unsupported.
@@ -34,6 +38,10 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 - Make `sys::arm_compat::HeapInfo` and `sys::mips::uhi_stat` `#[non_exhaustive]`.
 
 - `sys::*::syscall::*Reg*::usize` no longer expose provenance. Use `ptr` methods instead.
+
+- Fix `sys::arm_compat::sys_get_cmdline` losing the final byte when the host underreports the length, as in [pyOCD](https://github.com/pyocd/pyOCD/blob/0ce0fbd201010d617d7a4e3582c39b8e8561e33d/pyocd/debug/semihost.py#L654-L657). The function now initializes the entire buffer and rejects nonempty command lines without a NUL terminator.
+
+- Protect buffers shorter than eight bytes passed to `sys::arm_compat::sys_get_cmdline` from an eight-byte write by the [GNU AArch64 simulator](https://github.com/RTEMS/sourceware-mirror-binutils-gdb/blob/gdb-18.1-release/sim/aarch64/simulator.c#L13837-L13846).
 
 ## [0.1.27] - 2026-12-12
 

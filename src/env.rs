@@ -6,20 +6,43 @@ use core::{fmt, str};
 
 use crate::{io, sys::env as sys};
 
-/// An iterator over the arguments of a process, reading into a buffer provided
-/// by the caller, yielding a `Result<&str>` value for each argument.
+/// An iterator over the arguments of a program, returned by [`args`].
+///
+/// Each item borrows from the buffer passed to [`args`]. An argument that is
+/// not valid UTF-8 yields an error. Iteration can continue with the next argument.
 #[must_use = "iterators are lazy and do nothing unless consumed"]
 pub struct Args<'a> {
     remaining: Option<&'a [u8]>,
 }
 
-/// Returns the arguments that this program was started with, reading them into
-/// `buf`.
+/// Reads the arguments supplied by the host into `buf` and returns an iterator over them.
 ///
-/// Unlike [`args`], the returned iterator borrows the argument bytes from `buf`
-/// instead of returning the buffer by value. This can reduce stack usage,
-/// especially for large buffers. Using static storage for `buf` keeps the
-/// buffer itself off the stack.
+/// Each call reads the arguments from the host. Some hosts only support reading
+/// them once. The first argument, if present, need not be the program name.
+///
+/// # Platform-specific behavior
+///
+/// - On Arm-compatible targets, `SYS_GET_CMDLINE` supplies a single command line.
+///   The call overwrites the entire buffer, including any unused space.
+///   Each ASCII space separates two arguments. Leading, trailing and consecutive
+///   spaces produce empty arguments. An empty command line yields no arguments.
+///   Quotes, backslashes and tabs are ordinary characters. For example, `p "a b"`
+///   yields `p`, `"a` and `b"`. If the host joins arguments with spaces, the
+///   original argument boundaries cannot be recovered. To parse the command line
+///   yourself, use `sys::arm_compat::sys_get_cmdline`.
+/// - On MIPS, UHI supplies individual arguments. Empty arguments and spaces
+///   within arguments are preserved.
+///
+/// # Errors
+///
+/// Returns an error if reading the arguments fails. Allow room in `buf` for
+/// the terminating NUL of the command line or, on MIPS, of each argument.
+/// Some hosts silently truncate the command line, even if the buffer is large
+/// enough.
+///
+/// Returns [`io::ErrorKind::InvalidData`] if no terminating NUL is found or if
+/// a MIPS argument contains a NUL before the end reported by UHI. Invalid
+/// UTF-8 is reported by the iterator for each affected argument.
 ///
 /// # Examples
 ///

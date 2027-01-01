@@ -12,14 +12,10 @@ bail() {
 target="$1"
 shift
 
-args=()
-for arg in "$@"; do
-  if [[ "${arg}" == *' '* ]] || [[ "${arg}" == *$'\t'* ]]; then
-    args+=("'${arg}'")
-  else
-    args+=("${arg}")
-  fi
-done
+args=("$@")
+if [[ -n "${QEMU_USER_RUNNER_ARG0+x}" ]]; then
+  args=(-0 "${QEMU_USER_RUNNER_ARG0}" "$@")
+fi
 
 bin_dir=''
 case "${target}" in

@@ -18,39 +18,18 @@ args=(
   -kernel "${bin}"
 )
 semihosting_args=("$@")
+semihosting_args[0]="${QEMU_SYSTEM_RUNNER_ARG0-${bin}}"
 
-semi_config='enable=on'
-if [[ "${target}" == mips* ]]; then
-  # UHI exposes each argv entry separately; quotes are data, not delimiters.
-  semihosting_args[0]="${QEMU_SYSTEM_RUNNER_ARG0-${bin}}"
-  for arg in "${semihosting_args[@]}"; do
-    # A literal comma in a QemuOpts value is escaped by doubling it.
-    semi_config+=",arg=${arg//,/,,}"
-  done
-elif [[ -n "${QEMU_SYSTEM_RUNNER_ARG_SPACES_SEPARATED:-}" ]]; then
-  for arg in "${semihosting_args[@]}"; do
-    if [[ "${arg}" == *' '* ]] || [[ "${arg}" == *$'\t'* ]]; then
-      semi_config+=",arg='${arg}'"
-    else
-      semi_config+=",arg=${arg}"
-    fi
-  done
-else
-  arg_string=''
-  for arg in "${semihosting_args[@]}"; do
-    if [[ "${arg}" != "${bin}" ]]; then
-      arg_string+=' '
-    fi
-    if [[ "${arg}" == *' '* ]] || [[ "${arg}" == *$'\t'* ]]; then
-      arg_string+="'${arg}'"
-    else
-      arg_string+="${arg}"
-    fi
-  done
-  if [[ -n "${arg_string}" ]]; then
-    semi_config+=",arg=${arg_string}"
-  fi
+if [[ "${target}" != mips* && -z "${QEMU_SYSTEM_RUNNER_ARG_SPACES_SEPARATED:-}" ]]; then
+  # SYS_GET_CMDLINE supplies one command line. MIPS UHI needs separate argv entries.
+  printf -v arg_string '%s ' "${semihosting_args[@]}"
+  semihosting_args=("${arg_string% }")
 fi
+semi_config='enable=on'
+for arg in "${semihosting_args[@]}"; do
+  # A literal comma in a QemuOpts value is escaped by doubling it.
+  semi_config+=",arg=${arg//,/,,}"
+done
 args+=(-semihosting-config "${semi_config}")
 
 bin_dir=''

@@ -325,63 +325,42 @@ fn run() {
     }
     {
         println!("test env::args ... ");
-        const BUF_SIZE: usize = 256;
+        let mut buf = [0; 64];
         #[cfg(arm_compat)]
-        {
-            use core::mem::MaybeUninit;
-
-            let mut buf = [MaybeUninit::new(u8::MAX); BUF_SIZE];
+        let needed = {
             let cmd = sys_get_cmdline(&mut buf).unwrap();
-            let cmd_len = cmd.len();
-            println!("sys_get_cmdline.size: '{cmd_len}'");
-            assert!(!cmd.is_empty());
-            assert!(cmd_len <= BUF_SIZE);
             println!("sys_get_cmdline: '{}'", str::from_utf8(cmd).unwrap());
-            let terminator_is_included = cmd.last() == Some(&0);
-            if !terminator_is_included {
-                assert!(cmd_len < BUF_SIZE);
-                assert_eq!(unsafe { buf[cmd_len].assume_init() }, 0);
-            }
+            let cmd = cmd.strip_suffix(b"\0").unwrap_or(cmd);
+            assert_eq!(cmd, b"no-std test a  c d 'e f' g\th i,j ");
+            let len = cmd.len();
+            assert_eq!(buf[len], 0);
+            len + 1
+        };
+        #[cfg(mips)]
+        let needed: usize = (0..mips_argc()).map(|i| mips_argnlen(i).unwrap() + 1).sum();
 
-            // let now = Instant::now();
-            // for _ in 0..100000 {
-            //     let mut buf = [0; BUF_SIZE];
-            //     let mut cmdline_block = CommandLine { ptr: buf.as_mut_ptr(), size: BUF_SIZE };
-            //     unsafe { sys_get_cmdline(&mut cmdline_block).unwrap() }
-            //     assert!(cmdline_block.size < BUF_SIZE);
-            //     assert_eq!(buf[cmdline_block.size], 0);
-            //     core::hint::black_box(&mut buf);
-            // }
-            // println!("sys_get_cmdline time: {:?}", now.elapsed());
-            //
-            // let now = Instant::now();
-            // for _ in 0..100000 {
-            //     let mut buf = [MaybeUninit::uninit(); BUF_SIZE];
-            //     let size = sys_get_cmdline(&mut buf).unwrap();
-            //     assert!(size < BUF_SIZE);
-            //     assert_eq!(unsafe { buf[size].assume_init() }, 0);
-            //     core::hint::black_box(&mut buf);
-            // }
-            // println!("sys_get_cmdline time: {:?}", now.elapsed());
-        }
-        #[allow(single_use_lifetimes)]
-        fn check_args<'a>(mut args: impl Iterator<Item = Result<&'a str, str::Utf8Error>>) {
-            let program = args.next().unwrap().unwrap();
+        fn check_args(mut args: env::Args<'_>) {
+            #[cfg(arm_compat)]
+            let expected: &[&str] =
+                &["no-std", "test", "a", "", "c", "d", "'e", "f'", "g\th", "i,j", ""];
             #[cfg(mips)]
-            if mips_argc() == 1 {
-                assert_eq!(program, "one, 'argument'");
-                assert_eq!(args.next(), None);
-                return;
+            let expected: &[&str] = if mips_argc() == 1 {
+                &["one, 'argument'"]
+            } else {
+                &["no-std test", "a", "", "c d", "'e f'", "g\th", "i,j", ""]
+            };
+            for &arg in expected {
+                assert_eq!(args.next(), Some(Ok(arg)));
             }
-            assert!(program.ends_with(EXPECTED_BIN_PATH));
-            assert_eq!(args.next().unwrap().unwrap(), "a");
-            assert_eq!(args.next().unwrap().unwrap(), "");
-            assert_eq!(args.next().unwrap().unwrap(), "c d");
             assert_eq!(args.next(), None);
         }
-        check_args(&env::args::<BUF_SIZE>().unwrap());
-        let mut buf = [core::mem::MaybeUninit::uninit(); BUF_SIZE];
-        check_args(env::args_in(&mut buf).unwrap());
+        check_args(env::args(&mut buf).unwrap());
+        // QEMU requires room for the terminating NUL, even for an empty last argument.
+        for len in [0, 1, needed - 1] {
+            let err = env::args(&mut buf[..len]).unwrap_err();
+            assert_eq!(err.kind(), io::ErrorKind::ArgumentListTooLong);
+        }
+        check_args(env::args(&mut buf[..needed]).unwrap());
         println!("ok");
     }
     #[cfg(arm_compat)]

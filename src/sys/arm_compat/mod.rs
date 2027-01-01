@@ -313,61 +313,154 @@ pub fn sys_flen(fd: BorrowedFd<'_>) -> io::Result<usize> {
 }
 
 /// [SYS_GET_CMDLINE (0x15)](https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-get-cmdline-0x15)
-pub fn sys_get_cmdline(buf: &mut [MaybeUninit<u8>]) -> io::Result<&mut [u8]> {
-    let len = buf.len();
-    let ptr = buf.as_mut_ptr().cast::<u8>();
-    let mut cmdline = CommandLine { ptr, size: len };
-    // SAFETY: pointer is valid because we got it from a reference.
-    unsafe { get_cmdline(&mut cmdline)? }
-    assert_eq!(ptr, cmdline.ptr);
-    Ok(unsafe { slice_assume_init_mut(&mut buf[..cmdline.size]) })
+///
+/// The returned slice includes the terminating NUL if the host reports a
+/// length greater than the number of bytes preceding the NUL. This function
+/// overwrites the entire buffer, including any unused space.
+///
+/// # Errors
+///
+/// Returns [`io::ErrorKind::ArgumentListTooLong`] for an empty buffer and
+/// propagates errors from the host. Returns [`io::ErrorKind::InvalidData`]
+/// if the host changes the buffer pointer, reports a length larger than the
+/// buffer, or writes a nonempty command line without a terminating NUL.
+#[inline]
+pub fn sys_get_cmdline(buf: &mut [u8]) -> io::Result<&mut [u8]> {
+    get_cmdline(buf, |buf, size| {
+        let ptr = buf.as_mut_ptr();
+        let mut cmdline = CommandLine { ptr, size };
+        // |                    | on success      | on failure      |                 |
+        // | ------------------ | --------------- | --------------- | --------------- |
+        // | RETURN REGISTER    | 0               | -1              |                 |
+        // | PARAMETER REGISTER | - (unchanged)   | - (unmentioned) |                 |
+        // | cmdline / ptr      | updated         | - (unmentioned) |                 |
+        // The parameter register is only guaranteed to be preserved on success.
+        let ret =
+            unsafe { syscall(OperationNumber::SYS_GET_CMDLINE, ParamRegW::ref_(&mut cmdline)) };
+        if ret.unsigned() != 0 {
+            return Err(from_errno());
+        }
+        if cmdline.ptr != ptr {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        Ok(cmdline.size)
+    })
 }
 
-/// # Safety
-///
-/// CommandLine::ptr must be valid for write of at least the size specified in CommandLine::size.
+// Allow the caller's initial fill to be optimized away.
 #[inline]
-unsafe fn get_cmdline(cmdline: &mut CommandLine) -> io::Result<()> {
-    let buf_len = cmdline.size;
+fn get_cmdline(
+    buf: &mut [u8],
+    read: impl FnOnce(&mut [u8], usize) -> io::Result<usize>,
+) -> io::Result<&mut [u8]> {
     // pyOCD assumes that the length is at least 1: https://github.com/pyocd/pyOCD/issues/2102
-    if buf_len == 0 {
+    if buf.is_empty() {
         return Err(io::ErrorKind::ArgumentListTooLong.into());
     }
-    // CPUlator returns success without updating anything: https://cpulator.01xz.net/doc/
-    // SAFETY: the caller must uphold the safety contract.
-    unsafe { cmdline.ptr.write(0) }
-    // |                    | on success      | on failure      |                 |
-    // | ------------------ | --------------- | --------------- | --------------- |
-    // | RETURN REGISTER    | 0               | -1              |                 |
-    // | PARAMETER REGISTER | - (unchanged)   | - (unmentioned) | param_unchanged |
-    // | cmdline / ptr      | updated         | - (unmentioned) |                 |
-    let ret = unsafe {
-        syscall_param_unchanged(OperationNumber::SYS_GET_CMDLINE, ParamRegW::ref_(cmdline))
-    };
-    if ret.unsigned() == 0 {
-        let ptr = cmdline.ptr;
-        let size = cmdline.size;
-        if ptr.is_null() || size > buf_len {
-            return Err(io::ErrorKind::InvalidData.into());
-        }
-        if size == buf_len {
-            // Some implementations include the NUL in the length.
-            // https://github.com/openocd-org/openocd/blob/v0.11.0/src/target/semihosting_common.c#L511-L515
-            // Old OpenOCD returns success without updating the length:
-            // https://github.com/openocd-org/openocd/blob/v0.10.0/src/target/arm_semihosting.c#L461-L478
-            for i in 0..size {
-                if unsafe { ptr.add(i).read() } == 0 {
-                    cmdline.size = i + 1;
-                    return Ok(());
-                }
-            }
-            return Err(io::ErrorKind::InvalidData.into());
-        }
-        Ok(())
+    // The GNU AArch64 simulator always writes eight zero bytes. Give it
+    // enough space while still reporting the caller's actual buffer size.
+    // https://github.com/RTEMS/sourceware-mirror-binutils-gdb/blob/gdb-18.1-release/sim/aarch64/simulator.c#L13837-L13846
+    let size = buf.len();
+    let mut scratch = [u8::MAX; 8];
+    let small = cfg!(target_arch = "aarch64") && size < scratch.len();
+    let dst = if small {
+        &mut scratch[..]
     } else {
-        debug_assert_eq!(ret.signed(), -1);
-        Err(from_errno())
+        // The host's count is unreliable. A NUL left over from an earlier call
+        // could make an unterminated command line look valid.
+        buf.fill(u8::MAX);
+        &mut *buf
+    };
+    // CPUlator returns success without updating anything: https://cpulator.01xz.net/doc/
+    dst[0] = 0;
+    let reported = read(dst, size);
+    if small {
+        buf.copy_from_slice(&scratch[..size]);
     }
+    let reported = reported?;
+    if reported > buf.len() {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    // OpenOCD can include the NUL in the length or leave the length unchanged.
+    // https://github.com/openocd-org/openocd/blob/v0.11.0/src/target/semihosting_common.c#L511-L515
+    // https://github.com/openocd-org/openocd/blob/v0.10.0/src/target/arm_semihosting.c#L461-L478
+    // pyOCD reports one byte less than it wrote, excluding the NUL.
+    // https://github.com/pyocd/pyOCD/blob/0ce0fbd201010d617d7a4e3582c39b8e8561e33d/pyocd/debug/semihost.py#L654-L657
+    let nul = buf.iter().position(|&byte| byte == 0).ok_or(io::ErrorKind::InvalidData)?;
+    let len = if reported > nul { nul + 1 } else { nul };
+    Ok(&mut buf[..len])
+}
+
+#[test]
+fn test_get_cmdline() {
+    fn check(bytes: &[u8], reported: usize, expected: &[u8]) {
+        let mut buf = [0; 8];
+        let cmd = get_cmdline(&mut buf, |buf, _| {
+            buf[..bytes.len()].copy_from_slice(bytes);
+            Ok(reported)
+        })
+        .unwrap();
+        assert_eq!(cmd, expected);
+    }
+    check(b"", 8, b"\0"); // CPUlator
+    check(b"\0", 0, b"");
+    check(b"x\0", 0, b"x");
+    check(b"p x\0", 2, b"p x"); // pyOCD
+    check(b"p x\0", 3, b"p x"); // QEMU
+    check(b"p x\0", 4, b"p x\0"); // OpenOCD
+    check(b"p x\0", 8, b"p x\0"); // Old OpenOCD
+    check(b"1234567\0", 7, b"1234567");
+
+    let mut buf = *b"old\0data";
+    for len in [3, 8] {
+        let err = get_cmdline(&mut buf, |buf, _| {
+            buf[..3].copy_from_slice(b"p x"); // No NUL.
+            Ok(len)
+        })
+        .unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+    }
+    let err = get_cmdline(&mut buf[..3], |dst, _| {
+        dst[0] = b'x';
+        Err(io::ErrorKind::Interrupted.into())
+    })
+    .unwrap_err();
+    assert_eq!(err.kind(), io::ErrorKind::Interrupted);
+    assert_eq!(&buf[..3], &[b'x', u8::MAX, u8::MAX]);
+    let err = get_cmdline(&mut buf, |_, _| Ok(usize::MAX)).unwrap_err();
+    assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+    let err = get_cmdline(&mut [], |_, _| unreachable!()).unwrap_err();
+    assert_eq!(err.kind(), io::ErrorKind::ArgumentListTooLong);
+}
+
+#[cfg(target_arch = "aarch64")]
+#[test]
+fn test_get_cmdline_small_buffer() {
+    for len in 1..=8 {
+        let mut buf = [0x55; 9];
+        let cmd = get_cmdline(&mut buf[..len], |dst, size| {
+            assert_eq!(size, len);
+            dst[..8].fill(0); // GNU simulator
+            Ok(size)
+        })
+        .unwrap();
+        assert_eq!(cmd, b"\0");
+        assert_eq!(buf[len], 0x55);
+    }
+    let mut buf = [0x55; 3];
+    let cmd = get_cmdline(&mut buf, |dst, size| {
+        dst[..size].copy_from_slice(b"ab\0");
+        Ok(2)
+    })
+    .unwrap();
+    assert_eq!(cmd, b"ab");
+    assert_eq!(buf, *b"ab\0");
+    let err = get_cmdline(&mut buf, |dst, _| {
+        dst[..4].copy_from_slice(b"abc\0");
+        Ok(3)
+    })
+    .unwrap_err();
+    assert_eq!(err.kind(), io::ErrorKind::InvalidData);
 }
 
 /// [SYS_HEAPINFO (0x16)](https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-heapinfo-0x16)

@@ -164,7 +164,6 @@ if [[ "${rustc_version}" =~ nightly|dev ]]; then
     retry rustup ${pre_args[@]+"${pre_args[@]}"} component add rust-src &>/dev/null
   fi
 fi
-workspace_root="${PWD}"
 qemu_system_bin_dir="${QEMU_SYSTEM_BIN_DIR:+"${QEMU_SYSTEM_BIN_DIR%/}/"}"
 export SEMIHOSTING_DENY_WARNINGS=1
 
@@ -304,11 +303,15 @@ run() {
   args+=(--features "${runner}")
   (
     CDPATH='' cd -P -- "${test_dir}"
+    # Cargo splits the runner on whitespace, so keep the checkout path out of it.
     case "$(uname -s)" in
-      MINGW* | MSYS* | CYGWIN* | Windows_NT) export "CARGO_TARGET_${target_upper}_RUNNER"="bash ${workspace_root}/tools/${runner}-runner.sh ${target}" ;;
-      *) export "CARGO_TARGET_${target_upper}_RUNNER"="${workspace_root}/tools/${runner}-runner.sh ${target}" ;;
+      MINGW* | MSYS* | CYGWIN* | Windows_NT) export "CARGO_TARGET_${target_upper}_RUNNER"="bash ../../tools/${runner}-runner.sh ${target}" ;;
+      *) export "CARGO_TARGET_${target_upper}_RUNNER"="../../tools/${runner}-runner.sh ${target}" ;;
     esac
-    test_args=(a '' "c d")
+    # Keep the guest's argv[0] independent of the build path and test a space in it.
+    export QEMU_SYSTEM_RUNNER_ARG0='no-std test'
+    export QEMU_USER_RUNNER_ARG0="${QEMU_SYSTEM_RUNNER_ARG0}"
+    test_args=(a '' "c d" "'e f'" $'g\th' 'i,j' '')
 
     RUSTFLAGS="${target_rustflags}" \
       x_cargo "${args[@]}" ${build_std[@]+"${build_std[@]}"} "$@" -- "${test_args[@]}" <<<"stdin"
@@ -320,7 +323,7 @@ run() {
       QEMU_SYSTEM_RUNNER_ARG0="one, 'argument'" \
         RUSTFLAGS="${target_rustflags}" \
         x_cargo "${args[@]}" ${build_std[@]+"${build_std[@]}"} "$@" <<<"stdin"
-    else
+    elif [[ "${runner}" == qemu-system ]]; then
       QEMU_SYSTEM_RUNNER_ARG_SPACES_SEPARATED=1 \
         RUSTFLAGS="${target_rustflags}" \
         x_cargo "${args[@]}" ${build_std[@]+"${build_std[@]}"} "$@" -- "${test_args[@]}" <<<"stdin"
