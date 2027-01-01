@@ -7,7 +7,9 @@ bkpt
 blksize
 CENTI
 CENTISECONDS
+CLOSEDIR
 CMDLINE
+COREDUMP
 CREAT
 csrwr
 dbcl
@@ -19,7 +21,10 @@ espup
 fipe
 FLEN
 fstat
+FTRUNC
+GETCWD
 heapinfo
+hwloops
 IFCHR
 IFMT
 Ireason
@@ -39,6 +44,7 @@ IXGRP
 IXOTH
 IXUSR
 Larm
+lclang
 lseek
 microbit
 nlink
@@ -46,7 +52,9 @@ noat
 nondecreasing
 norvc
 nsec
+OPENDIR
 openocd
+PCYCLES
 plog
 pread
 pwrite
@@ -57,6 +65,7 @@ rdev
 RDONLY
 RDWR
 readc
+redirections
 Renode
 rustfilt
 sdbbp
@@ -64,8 +73,10 @@ Seekable
 simcall
 slli
 srai
+STATSRESET
 subarch
 syscall
+TCYCLES
 Tensilica
 tickfreq
 Ulator
@@ -74,5 +85,6 @@ urandom
 versatilepb
 virt
 writec
+WRITECREG
 WRONLY
 zynq

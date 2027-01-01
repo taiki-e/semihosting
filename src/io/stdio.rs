@@ -10,8 +10,8 @@ use crate::{fd::AsFd as _, io, sys};
 ///
 /// # Platform-specific behavior
 ///
-/// Currently, this function will always success on MIPS32/MIPS64, On other architectures,
-/// this may fail if semihosting is only partially supported.
+/// On MIPS32, MIPS64, and Hexagon this returns a handle to an already open descriptor.
+/// On other architectures, opening the stream can fail if semihosting is only partially supported.
 ///
 /// Also, we have found that reading from stdin does not work well on MIPS32/MIPS64.
 ///
@@ -25,8 +25,8 @@ pub fn stdin() -> io::Result<Stdin> {
 ///
 /// # Platform-specific behavior
 ///
-/// Currently, this function will always success on MIPS32/MIPS64, On other architectures,
-/// this may fail if semihosting is only partially supported.
+/// On MIPS32, MIPS64, and Hexagon this returns a handle to an already open descriptor.
+/// On other architectures, opening the stream can fail if semihosting is only partially supported.
 ///
 /// [`std::io::stdout`]: https://doc.rust-lang.org/std/io/fn.stdout.html
 pub fn stdout() -> io::Result<Stdout> {
@@ -38,8 +38,8 @@ pub fn stdout() -> io::Result<Stdout> {
 ///
 /// # Platform-specific behavior
 ///
-/// Currently, this function will always success on MIPS32/MIPS64, On other architectures,
-/// this may fail if semihosting is only partially supported.
+/// On MIPS32, MIPS64, and Hexagon this returns a handle to an already open descriptor.
+/// On other architectures, opening the stream can fail if semihosting is only partially supported.
 ///
 /// [`std::io::stderr`]: https://doc.rust-lang.org/std/io/fn.stderr.html
 pub fn stderr() -> io::Result<Stderr> {
@@ -114,6 +114,7 @@ pub trait IsTerminal: crate::sealed::Sealed {
     /// | ------------------------------------------------------------- | ---------------- |
     /// | AArch64, Arm, RISC-V, LoongArch, Xtensa (openocd-semihosting) | [SYS_ISTTY]      |
     /// | MIPS32, MIPS64                                                | UHI_fstat        |
+    /// | Hexagon                                                       | SYS_ISTTY        |
     ///
     /// MIPS UHI has no direct equivalent of `isatty`, so all character devices
     /// (including, for example, `/dev/null`) are treated as terminals.
@@ -122,7 +123,7 @@ pub trait IsTerminal: crate::sealed::Sealed {
     ///
     /// **Disclaimer:** These semihosting calls might change over time.
     #[doc(alias = "isatty")]
-    #[doc(alias = "SYS_ISTTY")] // arm_compat
+    #[doc(alias = "SYS_ISTTY")] // arm_compat/hexagon
     fn is_terminal(&self) -> bool;
 }
 macro_rules! impl_is_terminal {

@@ -4,8 +4,8 @@
 //!
 //! This module provides [`abort`] and [`exit`] for terminating the current process.
 //!
-//! See also [`semihosting::sys::arm_compat::sys_system`] for platform-specific
-//! semihosting interface to run a system command on the host command-line interpreter.
+//! To run a command on the host, see `sys_system` in the `arm_compat` or `hexagon`
+//! submodule of [`semihosting::sys`].
 
 use core::{convert::Infallible, fmt};
 
@@ -63,12 +63,13 @@ impl From<u8> for ExitCode {
 /// | ------------------------------------------------------------- | -------------------------------- |
 /// | AArch64, Arm, RISC-V, LoongArch, Xtensa (openocd-semihosting) | [SYS_EXIT] / [SYS_EXIT_EXTENDED] |
 /// | MIPS32, MIPS64                                                | UHI_exit                         |
+/// | Hexagon                                                       | SYS_EXCEPTION (SYS_EXIT)         |
 ///
 /// [SYS_EXIT]: https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-exit-0x18
 /// [SYS_EXIT_EXTENDED]: https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-exit-extended-0x20
 ///
 /// **Disclaimer:** These semihosting calls might change over time.
-#[doc(alias = "SYS_EXIT")] // arm_compat
+#[doc(alias = "SYS_EXIT")] // arm_compat/hexagon
 #[doc(alias = "UHI_exit")] // mips
 pub fn exit(code: i32) -> ! {
     sys::exit(code)

@@ -42,6 +42,7 @@ use crate::{io, sys::time};
 /// | ------------------------------------------------------------- | ---------------- | ------------------------ |
 /// | AArch64, Arm, RISC-V, LoongArch, Xtensa (openocd-semihosting) | [SYS_TIME]       | second intervals         |
 /// | MIPS32, MIPS64                                                | (Unsupported)    | -                        |
+/// | Hexagon                                                       | SYS_TIME         | second intervals         |
 ///
 /// [SYS_TIME]: https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-time-0x11
 ///
@@ -77,11 +78,12 @@ impl SystemTime {
     ///
     /// # Errors
     ///
-    /// Returns [`io::ErrorKind::Unsupported`] on MIPS.
+    /// On MIPS, returns [`io::ErrorKind::Unsupported`].
     ///
-    /// Returns [`io::ErrorKind::InvalidData`] if `SYS_TIME` returns [`usize::MAX`] or if the time
-    /// is out of range. Some host's semihosting implementations return it on failure or when
-    /// `SYS_TIME` is unsupported.
+    /// On Hexagon, propagates the host error if `SYS_TIME` fails.
+    ///
+    /// Returns [`io::ErrorKind::InvalidData`] if the time is out of range or if an Arm-compatible
+    /// host returns [`usize::MAX`] to indicate failure or lack of support for `SYS_TIME`.
     pub fn now() -> io::Result<Self> {
         time::SystemTime::now().map(Self)
     }

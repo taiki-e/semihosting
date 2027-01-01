@@ -138,6 +138,10 @@ case "${target}" in
   loongarch64*)
     qemu_system loongarch64 -M virt
     ;;
+  # Hexagon
+  hexagon*)
+    qemu_system hexagon -M V68N_1024
+    ;;
   # MIPS
   mips-*)
     qemu_system mips -M malta
