@@ -32,8 +32,10 @@ use crate::{io, sys::time, time::Duration};
 /// | ------------------------------------------------------------- | ---------------- | ------------------------ |
 /// | AArch64, Arm, RISC-V, LoongArch, Xtensa (openocd-semihosting) | [SYS_CLOCK]      | 10 millisecond intervals |
 /// | MIPS32, MIPS64                                                | (Unsupported)    | -                        |
+/// | Hexagon                                                       | SYS_CLOCK        | 10 millisecond intervals ([QEMU]) |
 ///
 /// [SYS_CLOCK]: https://github.com/ARM-software/abi-aa/blob/2026Q3/semihosting/semihosting.rst#sys-clock-0x10
+/// [QEMU]: https://github.com/qemu/qemu/blob/v11.2.0/semihosting/arm-compat-semi.c#L574-L576
 ///
 /// **Disclaimer:** These semihosting calls might change over time.
 ///

@@ -12,6 +12,8 @@ use core::str;
 use semihosting::experimental::time::Instant;
 #[cfg(arm_compat)]
 use semihosting::sys::arm_compat::*;
+#[cfg(hexagon)]
+use semihosting::sys::hexagon::*;
 #[cfg(mips)]
 use semihosting::sys::mips::*;
 #[cfg(not(mips))]
@@ -59,7 +61,7 @@ fn run() {
         println!("ok");
     }
 
-    let stdio_is_terminal = option_env!("CI").is_none() || cfg!(mips);
+    let stdio_is_terminal = option_env!("CI").is_none() && !cfg!(hexagon) || cfg!(mips);
     // TODO(time): return result?
     #[cfg(not(mips))]
     let instant_now = Instant::now().unwrap();
@@ -86,7 +88,7 @@ fn run() {
         let mut stdout2 = io::stdout().unwrap();
         let mut stderr1 = io::stderr().unwrap();
         let mut stderr2 = io::stderr().unwrap();
-        if cfg!(mips) {
+        if cfg!(any(mips, hexagon)) {
             assert_eq!(stdout1.as_fd().as_raw_fd(), 1);
             assert_eq!(stdout2.as_fd().as_raw_fd(), 1);
             assert_eq!(stderr1.as_fd().as_raw_fd(), 2);
@@ -135,14 +137,13 @@ fn run() {
 
         let mut stdin = io::stdin().unwrap();
         assert_eq!(stdin.read(&mut []).unwrap(), 0);
-        if cfg!(mips) {
+        if cfg!(any(mips, hexagon)) {
             assert_eq!(stdin.as_fd().as_raw_fd(), 0);
-            assert_eq!(stdin.is_terminal(), true);
-        } else {
-            // in tests, we use <<< to input stdin, so stdin is not tty.
-            // assert_eq!(stdin.is_terminal(), stdio_is_terminal);
-            assert_eq!(stdin.is_terminal(), false);
         }
+        // We redirect stdin with <<<. Only MIPS always reports a terminal.
+        // https://github.com/qemu/qemu/blob/v11.2.0/semihosting/guestfd.c#L28-L37
+        // https://github.com/qemu/qemu/blob/v11.2.0/semihosting/syscalls.c#L648-L659
+        assert_eq!(stdin.is_terminal(), cfg!(mips));
         if cfg!(not(mips)) {
             // TODO(mips): Hang
             let mut buf = [0; 3];
@@ -169,7 +170,7 @@ fn run() {
         let mut file = fs::File::create(path_a).unwrap();
         assert_eq!(file.is_terminal(), false);
         assert_eq!(file.metadata().unwrap().len(), 0);
-        #[cfg(arm_compat)]
+        #[cfg(any(arm_compat, hexagon))]
         {
             assert_eq!(file.seek(io::SeekFrom::Start(0)).unwrap(), 0);
             assert_eq!(file.seek(io::SeekFrom::End(0)).unwrap(), 0);
@@ -189,7 +190,7 @@ fn run() {
         assert_eq!(file.metadata().unwrap().len(), 3);
         #[cfg(mips)]
         println!("mips_fstat: {:?}", mips_fstat(file.as_fd()).unwrap());
-        #[cfg(mips)]
+        #[cfg(any(mips, hexagon))]
         {
             assert_eq!(file.seek(io::SeekFrom::Start(100)).unwrap(), 100);
             assert_eq!(file.seek(io::SeekFrom::End(1)).unwrap(), 4);
@@ -227,7 +228,7 @@ fn run() {
             let errno = file.read(&mut buf[..]).unwrap_err().raw_os_error().unwrap();
             assert!(errno == 22 || errno == 9, "{}", errno);
         } else {
-            // TODO(arm_compat): if no read permission, Arm semihosting handles it like eof.
+            // TODO(arm_compat,hexagon): if no read permission, Arm semihosting handles it like eof.
             assert_eq!(file.read(&mut buf[..]).unwrap(), 0);
         }
         assert_eq!(
@@ -325,12 +326,16 @@ fn run() {
     }
     {
         println!("test env::args ... ");
-        const BUF_SIZE: usize = 256;
-        #[cfg(arm_compat)]
+        #[cfg(any(arm_compat, hexagon))]
         {
             use core::mem::MaybeUninit;
 
             let mut buf = [MaybeUninit::new(u8::MAX); BUF_SIZE];
+            #[cfg(hexagon)]
+            for size in [0, 1] {
+                let err = sys_get_cmdline(&mut buf[..size]).unwrap_err();
+                assert_eq!(err.kind(), io::ErrorKind::ArgumentListTooLong);
+            }
             let cmd = sys_get_cmdline(&mut buf).unwrap();
             let cmd_len = cmd.len();
             println!("sys_get_cmdline.size: '{cmd_len}'");
@@ -384,19 +389,29 @@ fn run() {
         check_args(env::args_in(&mut buf).unwrap());
         println!("ok");
     }
-    #[cfg(arm_compat)]
+    #[cfg(any(arm_compat, hexagon))]
     {
+        #[cfg(arm_compat)]
         println!("test sys::arm_compat ... ");
+        #[cfg(hexagon)]
+        println!("test sys::hexagon ... ");
         println!("sys_clock: {}", sys_clock().unwrap());
-        println!("sys_elapsed: {}", sys_elapsed().unwrap());
-        let HeapInfo { heap_base, heap_limit, stack_base, stack_limit, .. } = sys_heapinfo();
-        assert_ne!(heap_base, ptr::null_mut());
-        assert_ne!(heap_limit, ptr::null_mut());
-        assert_ne!(stack_base, ptr::null_mut());
-        #[cfg(feature = "qemu-user")]
-        assert_eq!(stack_limit, ptr::null_mut());
-        #[cfg(feature = "qemu-system")]
-        assert_eq!(stack_limit, heap_base);
+        #[cfg(arm_compat)]
+        {
+            println!("sys_elapsed: {}", sys_elapsed().unwrap());
+            let HeapInfo { heap_base, heap_limit, stack_base, stack_limit, .. } = sys_heapinfo();
+            assert_ne!(heap_base, ptr::null_mut());
+            assert_ne!(heap_limit, ptr::null_mut());
+            assert_ne!(stack_base, ptr::null_mut());
+            #[cfg(feature = "qemu-user")]
+            assert_eq!(stack_limit, ptr::null_mut());
+            #[cfg(feature = "qemu-system")]
+            assert_eq!(stack_limit, heap_base);
+        }
+        // QEMU 11.2 returns ENOSYS for Hexagon SYS_HEAPINFO.
+        // https://github.com/qemu/qemu/blob/v11.2.0/target/hexagon/hexswi.c#L731-L737
+        #[cfg(hexagon)]
+        assert_eq!(sys_heapinfo().unwrap_err().kind(), io::ErrorKind::Unsupported);
         assert_eq!(sys_iserror(isize::MAX), false);
         assert_eq!(sys_iserror(1), false);
         assert_eq!(sys_iserror(0), false);
@@ -404,16 +419,30 @@ fn run() {
         assert_eq!(sys_iserror(-4095), true);
         assert_eq!(sys_iserror(-4096), true);
         assert_eq!(sys_iserror(isize::MIN), true);
-        // println!("{}", sys_readc() as char); // TODO(arm_compat): only works on qemu-user https://gitlab.com/qemu-project/qemu/-/issues/1963
+        // println!("{}", sys_readc() as char); // TODO(arm_compat,hexagon): only works on qemu-user https://gitlab.com/qemu-project/qemu/-/issues/1963
         print!("sys_system: ");
+        #[cfg(arm_compat)]
         assert_eq!(sys_system(c!("pwd")), 0);
+        #[cfg(hexagon)]
+        assert_eq!(sys_system(c!("pwd")).unwrap(), 0);
+        #[cfg(arm_compat)]
         println!("sys_tickfreq: {}", sys_tickfreq().unwrap());
+        #[cfg(arm_compat)]
         println!("sys_time: {}", sys_time());
+        #[cfg(hexagon)]
+        println!("sys_time: {}", sys_time().unwrap());
         print!("sys_writec: ");
         sys_writec(b'a');
         sys_writec(b'\n');
+        #[cfg(hexagon)]
+        {
+            print!("sys_writecreg: ");
+            sys_writecreg(b'1');
+            sys_writecreg(b'\n');
+        }
         print!("sys_write0: ");
         sys_write0(c!("bc\n"));
+        // TODO(hexagon): READ_CYCLES/PROF_ON/PROF_OFF/READ_TCYCLES/READ_ICOUNT/PROF_STATSRESET/DUMP_PMU_STATS/READ_PCYCLES/COREDUMP/FTELL/FSTAT/STAT/GETCWD/ACCESS/OPENDIR/CLOSEDIR/READDIR/EXEC/FTRUNC
         println!("ok");
     }
     #[cfg(mips)]

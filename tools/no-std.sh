@@ -97,6 +97,9 @@ default_targets=(
   # mips64r6
   mipsisa64r6-unknown-none   # custom target
   mipsisa64r6el-unknown-none # custom target
+
+  # hexagon
+  hexagon-unknown-none-elf
 )
 
 x() {
@@ -283,6 +286,22 @@ run() {
           esac
           ;;
       esac
+      ;;
+    hexagon*)
+      if [[ "${runner}" == qemu-user ]]; then
+        info "QEMU doesn't support semihosting for Hexagon (${target}) with user-mode (skipped)"
+        return 0
+      fi
+      if [[ -z "${CARGO_TARGET_HEXAGON_UNKNOWN_NONE_ELF_LINKER:-}" ]]; then
+        if [[ -z "${CI:-}" ]] || [[ "$(uname -s)" != Linux ]]; then
+          info "no linker for Hexagon (${target}) is set (skipped)"
+          return 0
+        fi
+      fi
+      if [[ "${llvm_version}" == 23 ]]; then
+        # LLVM 23 generates an incorrect hardware loop in core's UTF-8 validator.
+        target_rustflags+=" -C llvm-args=-disable-hexagon-hwloops"
+      fi
       ;;
     mips*)
       case "${runner}" in

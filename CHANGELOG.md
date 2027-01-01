@@ -12,6 +12,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+- Support Hexagon. ([#25](https://github.com/taiki-e/semihosting/pull/25))
+
 - Move `experimental::time::{SystemTime,SystemTimeError}` `time` and stabilize them under the `time` feature. ([#55](https://github.com/taiki-e/semihosting/pull/55))
 
   - `SystemTime::now()` now returns `io::Result<SystemTime>` and treats a `SYS_TIME` result of `usize::MAX` as `InvalidData` because some host's semihosting implementations return it fails or is unsupported.
