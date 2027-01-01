@@ -45,6 +45,12 @@ fn run_main() -> process::ExitCode {
 use run as run_main;
 
 fn run() {
+    const BUF_SIZE: usize = 256;
+    #[cfg(hexagon)]
+    if (&env::args::<BUF_SIZE>().unwrap()).nth(1) == Some(Ok("--exit-42")) {
+        semihosting::process::exit(42);
+    }
+
     #[cfg(feature = "panic-unwind")]
     {
         print!("test panic ... ");
@@ -61,7 +67,6 @@ fn run() {
         println!("ok");
     }
 
-    let stdio_is_terminal = option_env!("CI").is_none() && !cfg!(hexagon) || cfg!(mips);
     // TODO(time): return result?
     #[cfg(not(mips))]
     let instant_now = Instant::now().unwrap();
@@ -120,8 +125,14 @@ fn run() {
                 mips_open(c!("/dev/stderr"), O_WRONLY, 0o666).unwrap().as_fd().as_raw_fd(),
             );
         }
-        assert_eq!(stdout1.is_terminal(), stdio_is_terminal);
-        assert_eq!(stderr1.is_terminal(), stdio_is_terminal);
+        if cfg!(hexagon) {
+            assert_eq!(stdout1.is_terminal(), option_env!("SEMIHOSTING_TEST_STDOUT_TTY").is_some());
+            assert_eq!(stderr1.is_terminal(), option_env!("SEMIHOSTING_TEST_STDERR_TTY").is_some());
+        } else {
+            let stdio_is_terminal = option_env!("CI").is_none() || cfg!(mips);
+            assert_eq!(stdout1.is_terminal(), stdio_is_terminal);
+            assert_eq!(stderr1.is_terminal(), stdio_is_terminal);
+        }
         assert_eq!(stdout1.write(&[]).unwrap(), 0);
         assert_eq!(stderr1.write(&[]).unwrap(), 0);
         stdout1.write_all(b"hello\n").unwrap();
@@ -205,6 +216,8 @@ fn run() {
         assert_eq!(file.seek(io::SeekFrom::End(0)).unwrap(), 3);
         assert_eq!(file.seek(io::SeekFrom::End(-3)).unwrap(), 0);
         for pos in [
+            #[cfg(hexagon)]
+            io::SeekFrom::Start(isize::MAX as u64 + 1),
             io::SeekFrom::Start(u64::MAX - 1),
             io::SeekFrom::Start(u64::MAX),
             io::SeekFrom::End(i64::MAX),

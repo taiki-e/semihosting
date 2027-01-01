@@ -62,7 +62,7 @@ pub(crate) fn seek(fd: BorrowedFd<'_>, pos: io::SeekFrom) -> io::Result<u64> {
                 return Err(io::Error::EINVAL);
             }
             pos as u64
-        } // io::SeekFrom::Current(_offset) => todo!(),
+        }
     };
     let abs_pos = usize::try_from(abs_pos).map_err(|_| io::Error::EINVAL)?;
     Ok(sys_seek(fd, abs_pos)? as u64)

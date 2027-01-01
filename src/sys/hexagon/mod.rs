@@ -252,31 +252,44 @@ pub(crate) fn read_uninit<'a>(
     buf: &'a mut [MaybeUninit<u8>],
 ) -> io::Result<(&'a mut [u8], &'a mut [MaybeUninit<u8>])> {
     let len = buf.len();
-    let mut block = [ParamRegW::fd(fd), ParamRegW::buf(buf), ParamRegW::unsigned(len)];
-    // |                    | fully filled    | on EOF          | partly filled   | on failure      |                 |
-    // | ------------------ | --------------- | --------------- | --------------- | --------------- | --------------- |
-    // | RETURN REGISTER    | 0               | == len          | < len           | > len || < 0    |                 |
-    // | PARAMETER REGISTER | - (unmentioned) | - (unmentioned) | - (unmentioned) | - (unmentioned) | param_unchanged |
-    // | block / buf        | updated         | - (unmentioned) | updated         | ? (unmentioned) |                 |
-    let ret = unsafe { syscall(OperationNumber::SYS_READ, ParamRegW::block(&mut block)) };
-    let not_read = ret.unsigned();
-    if not_read <= len {
-        let (filled, rest) = buf.split_at_mut(buf.len() - not_read);
-        Ok((unsafe { slice_assume_init_mut(filled) }, rest))
-    } else {
-        debug_assert!(ret.signed().is_negative());
-        Err(from_errno())
+    if len == 0 {
+        return Ok((&mut [], buf));
     }
+    let mut block = [ParamRegW::fd(fd), ParamRegW::buf(buf), ParamRegW::unsigned(len)];
+    let ret = check(unsafe { syscall1(OperationNumber::SYS_READ, ParamRegW::block(&mut block)) })?;
+    // QEMU returns the number of bytes left unread, including the full length at EOF.
+    // https://github.com/qemu/qemu/blob/v11.2.0/semihosting/arm-compat-semi.c#L488-L493
+    // https://github.com/qemu/qemu/blob/v11.2.0/semihosting/arm-compat-semi.c#L255-L272
+    let read = len.checked_sub(ret.unsigned()).ok_or(io::ErrorKind::InvalidData)?;
+    let (filled, rest) = buf.split_at_mut(read);
+    Ok((unsafe { slice_assume_init_mut(filled) }, rest))
 }
 
-/// SYS_READC
-pub fn sys_readc() -> u8 {
-    // |                    | always          |                 |
-    // | ------------------ | --------------- | --------------- |
-    // | RETURN REGISTER    | updated         |                 |
-    // | PARAMETER REGISTER | - (unmentioned) | param_unchanged |
-    let ret = unsafe { syscall_readonly(OperationNumber::SYS_READC, ParamRegR::unsigned(0)) };
-    ret.u8()
+/// [SYS_READC (0x7)](https://docs.qualcomm.com/doc/80-N2040-101/topic/semihosting-specification.html#sys_readc-0x7)
+///
+/// Returns `None` at end of input.
+pub fn sys_readc() -> io::Result<Option<u8>> {
+    // QEMU 11.2 preloads a SYS_READ argument block even for SYS_READC.
+    // https://github.com/qemu/qemu/blob/v11.2.0/target/hexagon/hexswi.c#L432-L445
+    // https://github.com/qemu/qemu/blob/v11.2.0/target/hexagon/hexswi.c#L172-L184
+    // Supply one mapped byte because QEMU calculates the last address as start + len - 1.
+    // https://github.com/qemu/qemu/blob/v11.2.0/target/hexagon/cpu_helper.c#L76-L87
+    let mut byte = 0_u8;
+    let mut block = [ParamRegW::unsigned(0), ParamRegW::ref_(&mut byte), ParamRegW::unsigned(1)];
+    let arg = ParamRegW::block(&mut block);
+    let input = arg.0;
+    let (ret, errno) = unsafe { syscall1(OperationNumber::SYS_READC, arg) };
+    if ret.signed() == -1 {
+        if errno.ptr().is_null() || errno.ptr() == input {
+            Ok(None)
+        } else {
+            Err(io::Error::from_raw_os_error(errno.errno()))
+        }
+    } else {
+        // QEMU zero-extends the byte, while hexagon-sim can sign-extend it.
+        // https://github.com/qemu/qemu/blob/v11.2.0/semihosting/arm-compat-semi.c#L326-L340
+        Ok(Some(ret.u8()))
+    }
 }
 
 /// [SYS_REMOVE (0xe)](https://docs.qualcomm.com/doc/80-N2040-101/topic/semihosting-specification.html#sys_remove-0xe)
@@ -300,23 +313,22 @@ pub fn sys_rename(from: &CStr, to: &CStr) -> io::Result<()> {
     Ok(())
 }
 
-// TODO(arm_compat): resolve safety
-// > The effect of seeking outside the current extent of the file object is undefined.
-/// SYS_SEEK
-pub unsafe fn sys_seek(fd: BorrowedFd<'_>, abs_pos: usize) -> io::Result<()> {
-    let block = [ParamRegR::fd(fd), ParamRegR::unsigned(abs_pos)];
-    // |                    | on success      | on failure      |                 |
-    // | ------------------ | --------------- | --------------- | --------------- |
-    // | RETURN REGISTER    | 0               | negative        |                 |
-    // | PARAMETER REGISTER | - (unmentioned) | - (unmentioned) | param_unchanged |
-    // | block              | - (unmentioned) | - (unmentioned) | readonly        |
-    let ret = unsafe { syscall_readonly(OperationNumber::SYS_SEEK, ParamRegR::block(&block)) };
-    if ret.unsigned() == 0 {
-        Ok(())
-    } else {
-        debug_assert!(ret.signed().is_negative());
-        Err(from_errno())
+/// [SYS_SEEK 0xa](https://docs.qualcomm.com/doc/80-N2040-101/topic/semihosting-specification.html#sys_seek-0xa)
+///
+/// Returns the new offset from the start of the file.
+/// Offsets above `isize::MAX` return `EINVAL`.
+pub fn sys_seek(fd: BorrowedFd<'_>, abs_pos: usize) -> io::Result<usize> {
+    // Hexagon-sim interprets the offset as signed. In QEMU, seeking to
+    // usize::MAX would also make a successful return look like the -1 sentinel.
+    // https://github.com/qemu/qemu/blob/v11.2.0/target/hexagon/hexswi.c#L552-L563
+    // https://github.com/qemu/qemu/blob/v11.2.0/target/hexagon/hexswi.c#L268-L274
+    // https://github.com/qemu/qemu/blob/v11.2.0/target/hexagon/common-semi-target.c#L20-L24
+    if abs_pos > isize::MAX as usize {
+        return Err(io::Error::from_raw_os_error(errno::EINVAL));
     }
+    let block = [ParamRegR::fd(fd), ParamRegR::unsigned(abs_pos)];
+    Ok(check(unsafe { syscall1_readonly(OperationNumber::SYS_SEEK, ParamRegR::block(&block)) })?
+        .unsigned())
 }
 
 /// [SYS_SYSTEM (0x12)](https://docs.qualcomm.com/doc/80-N2040-101/topic/semihosting-specification.html#sys_system-0x12)
@@ -337,29 +349,21 @@ pub fn sys_time() -> io::Result<usize> {
 /// use [`sys::write`](crate::sys::write) instead.
 pub fn sys_write(fd: BorrowedFd<'_>, buf: &[u8]) -> io::Result<usize> {
     let len = buf.len();
-    let block = [ParamRegR::fd(fd), ParamRegR::buf(buf), ParamRegR::unsigned(len)];
-    // |                    | fully filled    | partly filled / on failure |                 |
-    // | ------------------ | --------------- | -------------------------- | --------------- |
-    // | RETURN REGISTER    | 0               | nonzero                    |                 |
-    // | PARAMETER REGISTER | - (unmentioned) | - (unmentioned)            | param_unchanged |
-    // | block / buf        | - (unmentioned) | - (unmentioned)            | readonly        |
-    let ret = unsafe { syscall_readonly(OperationNumber::SYS_WRITE, ParamRegR::block(&block)) };
-    let not_written = ret.unsigned();
-    #[allow(clippy::comparison_chain)]
-    if not_written < len {
-        Ok(not_written)
-    } else if not_written == len {
-        if len == 0 {
-            Ok(not_written)
-        } else {
-            // At least on qemu-system-arm 7.2, if fd is a read-only file,
-            // this is returned instead of an error.
-            Err(from_errno())
-        }
-    } else {
-        debug_assert!(ret.signed().is_negative());
-        Err(from_errno())
+    if len == 0 {
+        return Ok(0);
     }
+    let block = [ParamRegR::fd(fd), ParamRegR::buf(buf), ParamRegR::unsigned(len)];
+    let ret =
+        check(unsafe { syscall1_readonly(OperationNumber::SYS_WRITE, ParamRegR::block(&block)) })?;
+    let not_written = ret.unsigned();
+    if not_written > len {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    // QEMU also returns the full length on error, without setting errno.
+    // A caller such as write_all can report zero progress.
+    // https://github.com/qemu/qemu/blob/v11.2.0/semihosting/arm-compat-semi.c#L481-L486
+    // https://github.com/qemu/qemu/blob/v11.2.0/semihosting/arm-compat-semi.c#L255-L272
+    Ok(not_written)
 }
 pub(crate) fn write(fd: BorrowedFd<'_>, buf: &[u8]) -> io::Result<usize> {
     let not_written = sys_write(fd, buf)?;

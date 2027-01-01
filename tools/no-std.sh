@@ -328,11 +328,30 @@ run() {
       *) export "CARGO_TARGET_${target_upper}_RUNNER"="${workspace_root}/tools/${runner}-runner.sh ${target}" ;;
     esac
     test_args=(a '' "c d")
+    if [[ "${target}" == hexagon* ]]; then
+      # Hexagon SYS_ISTTY reflects each host descriptor, including local redirections.
+      # https://github.com/qemu/qemu/blob/v11.2.0/target/hexagon/hexswi.c#L538-L549
+      if [[ -t 1 ]]; then
+        export SEMIHOSTING_TEST_STDOUT_TTY=1
+      fi
+      if [[ -t 2 ]]; then
+        export SEMIHOSTING_TEST_STDERR_TTY=1
+      fi
+    fi
 
     RUSTFLAGS="${target_rustflags}" \
       x_cargo "${args[@]}" ${build_std[@]+"${build_std[@]}"} "$@" -- "${test_args[@]}" <<<"stdin"
     RUSTFLAGS="${target_rustflags}" \
       x_cargo "${args[@]}" ${build_std[@]+"${build_std[@]}"} --release "$@" -- "${test_args[@]}" <<<"stdin"
+
+    if [[ "${target}" == hexagon* ]]; then
+      # An exit status of zero would hide a failed guest test.
+      # https://github.com/qemu/qemu/blob/v11.2.0/target/hexagon/hexswi.c#L465-L471
+      status=0
+      RUSTFLAGS="${target_rustflags}" \
+        x cargo "${args[@]}" ${build_std[@]+"${build_std[@]}"} "$@" -- --exit-42 || status=$?
+      [[ "${status}" == 42 ]] || bail "expected Hexagon exit status 42, got ${status}"
+    fi
 
     if [[ "${target}" == mips* ]]; then
       # Exercise UHI with just argv[0], including literal quotes, a comma, and a space.
